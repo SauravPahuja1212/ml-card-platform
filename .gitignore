@@ -1,3 +1,6 @@
+# Kiro IDE files
+.kiro/
+
 # Node
 node_modules/
 dist/
