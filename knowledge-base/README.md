@@ -7,6 +7,7 @@ This directory is written as a self-serve handbook for both beginners and implem
 1. Start with core docs (`docs/`) for platform understanding.
 2. Use `ml-learning/` if you are new to AI/ML concepts used here.
 3. Use `deployment/` runbooks for environment setup and operations.
+4. Use `deep-dive/ai-platform/` for file-level onboarding of the actual codebase.
 
 ## Core docs map
 
@@ -52,3 +53,17 @@ This directory is written as a self-serve handbook for both beginners and implem
 - [Monitoring and Alerting](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deployment/monitoring_and_alerting.md)
 - [Rollback Strategy](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deployment/rollback_strategy.md)
 - [Model Storage and Retraining Setup](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deployment/model_storage_and_retraining.md)
+
+## Codebase Deep-Dive (AI Platform)
+
+- [Deep-Dive Index](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deep-dive/ai-platform/README.md)
+- [Study Plan](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deep-dive/ai-platform/00_study_plan.md)
+- [All Files Coverage Map](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deep-dive/ai-platform/98_all_files_coverage_map.md)
+- [Line-by-Line Module Track](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deep-dive/ai-platform/line-by-line/README.md)
+
+## Codebase Deep-Dive (AI SDK)
+
+- [Deep-Dive Index](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deep-dive/ai-sdk/README.md)
+- [Study Plan](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deep-dive/ai-sdk/00_study_plan.md)
+- [All Files Coverage Map](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deep-dive/ai-sdk/98_all_files_coverage_map.md)
+- [Line-by-Line Module Track](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deep-dive/ai-sdk/line-by-line/README.md)
