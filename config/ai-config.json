@@ -17,5 +17,20 @@
     "completion": 0.35,
     "approval_proxy": 0.2,
     "activation_proxy": 0.1
+  },
+  "marketOverrides": {
+    "UK": {
+      "features": {
+        "card_fit": { "enabled": true, "experimentId": "exp-card-fit-v1", "modelVersion": "policy-v2" },
+        "abandonment": { "enabled": true, "experimentId": "exp-abandonment-assist-v1", "modelVersion": "policy-v2" },
+        "quality_guidance": { "enabled": true, "experimentId": "exp-quality-guidance-v1", "modelVersion": "policy-v2" }
+      },
+      "thresholds": {
+        "interactionWindowMs": 7000
+      },
+      "cooldowns": {
+        "hintMs": 3000
+      }
+    }
   }
 }

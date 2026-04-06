@@ -19,15 +19,23 @@ export interface PersonalDetails {
   lastName: string
   email: string
   phone: string
+  dateOfBirth: string
+  postcode: string
 }
 
 export interface EmploymentDetails {
   employerName: string
   annualIncome: string
+  employmentType: string
+  yearsAtEmployer: string
+  rewardPreference: string
 }
 
 export interface IdentityDetails {
   identityNumber: string
+  addressLine1: string
+  city: string
+  residencyStatus: string
 }
 
 export interface FormData {

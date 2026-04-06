@@ -6,12 +6,15 @@ const { buildFeatures } = require('../../src/pipeline/featureBuilder')
 describe('buildFeatures', () => {
   test('returns feature version + deterministic feature set', () => {
     const ctx = { time_spent: 1000, keystrokes: 5, backspaces: 2, focus_count: 3 }
-    const { features, featureNames, featureVersion, featureMap } = buildFeatures(ctx)
-    expect(featureVersion).toBe('fb_v1')
+    const { features, featureNames, featureVersion, featureMap, validation } = buildFeatures(ctx)
+    expect(featureVersion).toBe('fb_v2')
     expect(featureNames).toContain('hesitation_score')
     expect(featureNames).toContain('typing_speed')
+    expect(featureNames).toContain('focus_switch_rate')
+    expect(featureNames).toContain('stability_score')
     expect(featureMap.time_spent).toBe(1000)
     expect(featureMap.keystrokes).toBe(5)
+    expect(validation.valid).toBe(true)
     expect(features).toHaveLength(featureNames.length)
   })
 

@@ -1,6 +1,7 @@
 import React from 'react'
 import { useJourneyContext } from '../../contexts/JourneyContext'
 import { useAppContext } from '../../contexts/AppContext'
+import { useJourneyAnalytics } from '../../hooks/useJourneyAnalytics'
 
 interface ReviewRowProps {
   label: string
@@ -37,12 +38,25 @@ function Section({ title, children }: SectionProps) {
 export function ReviewSubmitStep() {
   const { formData, dispatch } = useJourneyContext()
   const { market } = useAppContext()
+  const { trackOutcome } = useJourneyAnalytics()
 
   const { personal, employment, identity } = formData
   const currencySymbol = market?.currencySymbol ?? '$'
   const identityLabel = market?.identityFieldLabel ?? 'Identity Number'
 
-  function handleSubmit() {
+  function prettify(value: string) {
+    return value
+      .split('_')
+      .map((token) => token ? token[0].toUpperCase() + token.slice(1) : token)
+      .join(' ')
+  }
+
+  async function handleSubmit() {
+    await trackOutcome('completion', {
+      approval_proxy: 0.72,
+      activation: 0.64,
+      source: 'review_submit',
+    })
     dispatch({ type: 'SUBMIT' })
   }
 
@@ -65,6 +79,8 @@ export function ReviewSubmitStep() {
           <ReviewRow label="Last Name" value={personal.lastName} />
           <ReviewRow label="Email Address" value={personal.email} />
           <ReviewRow label="Phone Number" value={personal.phone} />
+          <ReviewRow label="Date of Birth" value={personal.dateOfBirth} />
+          <ReviewRow label="Postcode" value={personal.postcode} />
         </Section>
 
         <Section title="Employment Details">
@@ -77,10 +93,16 @@ export function ReviewSubmitStep() {
                 : ''
             }
           />
+          <ReviewRow label="Employment Type" value={employment.employmentType ? prettify(employment.employmentType) : ''} />
+          <ReviewRow label="Years at Employer" value={employment.yearsAtEmployer} />
+          <ReviewRow label="Reward Preference" value={employment.rewardPreference ? prettify(employment.rewardPreference) : ''} />
         </Section>
 
         <Section title="Identity Details">
           <ReviewRow label={identityLabel} value={identity.identityNumber} />
+          <ReviewRow label="Address Line 1" value={identity.addressLine1} />
+          <ReviewRow label="City" value={identity.city} />
+          <ReviewRow label="Residency Status" value={identity.residencyStatus ? prettify(identity.residencyStatus) : ''} />
         </Section>
       </div>
 

@@ -1,5 +1,5 @@
 {
-  "feature_version": "fb_v1",
+  "feature_version": "fb_v2",
   "base_features": [
     "time_spent",
     "keystrokes",
@@ -8,6 +8,7 @@
     "errors",
     "progress_ratio",
     "step_index",
+    "phase_code",
     "field_type_code",
     "session_age_seconds"
   ],
@@ -16,6 +17,8 @@
     "typing_speed",
     "error_ratio",
     "progress_rate",
-    "focus_intensity"
+    "focus_intensity",
+    "focus_switch_rate",
+    "stability_score"
   ]
 }

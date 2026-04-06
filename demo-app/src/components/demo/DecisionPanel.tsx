@@ -90,6 +90,24 @@ function TopFactors({ factors }: { factors: Array<{ feature: string; impact: str
   )
 }
 
+function FeatureDump({ title, data }: { title: string; data: Record<string, unknown> }) {
+  const entries = Object.entries(data || {}).filter(([, value]) => value !== null && value !== undefined)
+  if (entries.length === 0) return null
+  return (
+    <div className="pt-2">
+      <p className="text-xs text-slate-500 font-medium mb-1">{title}</p>
+      <div className="flex flex-col gap-1 max-h-28 overflow-auto pr-1">
+        {entries.slice(0, 8).map(([key, value]) => (
+          <div key={key} className="flex items-center justify-between text-xs">
+            <span className="font-mono text-slate-700">{key}</span>
+            <span className="text-slate-500">{String(value)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function DecisionPanel({ decision, activeField, aiEnabled = true }: DecisionPanelProps) {
   if (!aiEnabled) {
     return (
@@ -124,6 +142,26 @@ export function DecisionPanel({ decision, activeField, aiEnabled = true }: Decis
   const topFactors = Array.isArray(decision.metadata?.topFactors)
     ? (decision.metadata?.topFactors as Array<{ feature: string; impact: string }>)
     : []
+  const personalizationLevel = typeof decision.metadata?.personalization_level === 'string'
+    ? String(decision.metadata?.personalization_level)
+    : null
+  const evidenceSignals = Array.isArray(decision.metadata?.evidence_signals)
+    ? (decision.metadata?.evidence_signals as string[])
+    : []
+  const confidenceBand = typeof decision.metadata?.confidenceBand === 'string'
+    ? String(decision.metadata?.confidenceBand)
+    : null
+  const validationWarnings = Array.isArray(decision.metadata?.validation?.warnings)
+    ? (decision.metadata?.validation?.warnings as string[])
+    : []
+  const rawFeatures =
+    decision.metadata?.rawFeatures && typeof decision.metadata.rawFeatures === 'object'
+      ? (decision.metadata.rawFeatures as Record<string, unknown>)
+      : {}
+  const derivedFeatures =
+    decision.metadata?.derivedFeatures && typeof decision.metadata.derivedFeatures === 'object'
+      ? (decision.metadata.derivedFeatures as Record<string, unknown>)
+      : {}
 
   return (
     <div data-testid="decision-panel" className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
@@ -161,9 +199,16 @@ export function DecisionPanel({ decision, activeField, aiEnabled = true }: Decis
               : '—'
           }
         />
+        {confidenceBand && <Row label="Score Band" value={confidenceBand} />}
         <Row label="Latency" value={typeof latencyMs === 'number' ? `${Math.round(latencyMs)} ms` : '—'} />
         <Row label="Model" value={decision.model_version || '—'} />
         <Row label="Rule ID" value={decision.rule_id || '—'} />
+        {personalizationLevel && (
+          <Row label="Personalization" value={personalizationLevel} />
+        )}
+        {evidenceSignals.length > 0 && (
+          <Row label="Evidence" value={evidenceSignals.join(', ')} />
+        )}
         <Row
           label="Experiment"
           value={
@@ -187,6 +232,11 @@ export function DecisionPanel({ decision, activeField, aiEnabled = true }: Decis
           }
         />
         <TopFactors factors={topFactors} />
+        <FeatureDump title="Raw Features" data={rawFeatures} />
+        <FeatureDump title="Derived Features" data={derivedFeatures} />
+        {validationWarnings.length > 0 && (
+          <Row label="Validation" value={validationWarnings.join(', ')} />
+        )}
       </div>
     </div>
   )

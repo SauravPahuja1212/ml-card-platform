@@ -9,12 +9,12 @@
 
 ## Current config reality (important)
 
-In `demo-app/config/ai-config.json` today:
+In `/Users/sauravpahuja/Documents/ML-Card-Proj/config/ai-config.json` today:
 
-- `US` market override enables all three capabilities.
-- `IN` and `UK` market overrides keep capabilities disabled.
+- Global defaults keep capabilities OFF.
+- `UK` market override enables `card_fit`, `abandonment`, and `quality_guidance`.
 
-So for a baseline "AI-enabled but no interventions" walkthrough, use `IN` or `UK` first.
+For local validation, choose `UK` market in the demo.
 
 ## Setup
 
@@ -36,24 +36,92 @@ npm run dev
 
 3. Open `http://localhost:5173`.
 
+## Local ML data + retrain (recommended before demo)
+
+These commands seed realistic local decision/outcome logs and retrain the ML-first policy model from that data.
+
+Fast path (one command each from repo root):
+
+```bash
+make seed-local
+make train-local
+make reload-models
+```
+
+Or all at once:
+
+```bash
+make prep-demo
+```
+
+1. Rebuild backend with shared model volume:
+
+```bash
+cd ai-platform
+docker compose up --build -d
+docker compose ps
+```
+
+2. Seed local training data (writes to Mongo `decisions` collection):
+
+```bash
+cd /Users/sauravpahuja/Documents/ML-Card-Proj
+docker compose -f ai-platform/docker-compose.yml run --rm -T \
+  -v "$PWD":/workspace \
+  ai-service \
+  python /workspace/ai-platform/training/seed_demo_training_data.py \
+  --mongo-uri mongodb://mongodb:27017/ai-platform \
+  --journey card-application \
+  --rows 3000 \
+  --clear-existing
+```
+
+3. Retrain + promote candidate model with quality gates:
+
+```bash
+cd /Users/sauravpahuja/Documents/ML-Card-Proj
+docker compose -f ai-platform/docker-compose.yml run --rm -T \
+  -v "$PWD":/workspace \
+  ai-service \
+  python /workspace/ai-platform/training/continuous_retrain.py \
+  --mongo-uri mongodb://mongodb:27017/ai-platform \
+  --journey card-application \
+  --model-dir /workspace/ai-platform/models \
+  --threshold 500 \
+  --min-rows 500 \
+  --min-train-rows 700 \
+  --min-r2 0.15 \
+  --max-mae 0.18 \
+  --max-segment-mae-gap 0.10
+```
+
+4. Reload model registry in running AI service:
+
+```bash
+cd /Users/sauravpahuja/Documents/ML-Card-Proj/ai-platform
+docker compose exec -T gateway node -e "fetch('http://ai-service:8000/admin/models/reload',{method:'POST'}).then(r=>r.text()).then(console.log)"
+```
+
 ## Recommended live walkthrough (8-10 min)
 
-1. Start in `IN` or `UK` market and show baseline journey behavior.
-2. Turn Demo overlay AI toggle ON (top-right) and show no unexpected interventions at baseline.
-3. Switch to `US` market.
-4. Show Card-Fit panel on journey step 1 (top-2 recommendations).
-5. Simulate hesitation/backspaces to trigger abandonment prevention behavior.
-6. Simulate quality issues to show quality guidance banner.
-7. Open decision panel and explain:
+1. Select `UK` market and keep AI toggle ON.
+2. On journey step 1, verify Card-Fit panel shows top-2 recommendations.
+3. Open Decision Panel and verify action/model metadata updates.
+4. Move to later steps and simulate meaningful friction (not first-field hesitation) to trigger in-form decisions.
+5. Confirm interventions are progressive and dismissible (no abrupt field removal).
+6. Open decision panel and explain:
    - action
    - confidence/ML score
+   - confidence band (`LOW|MEDIUM|HIGH`)
    - model version
    - rule id
    - scope
    - latency
    - top factors
-8. Use AI toggle OFF to show non-AI behavior instantly.
-9. Demonstrate config kill-switch by disabling a capability in `demo-app/config/ai-config.json` and refreshing.
+   - raw vs derived features
+   - validation warnings (if any)
+7. Use AI toggle OFF to show non-AI behavior instantly.
+8. Demonstrate kill switch by setting `ml_first_policy.killSwitch=true` in tenant capability config and restarting gateway.
 
 ## Scenario simulator usage
 
@@ -70,7 +138,7 @@ This helps produce consistent intervention examples during leadership demos.
 
 ## Card-Fit
 
-- Ensure market is `US` (or any market with `card_fit.enabled=true`).
+- Ensure market is `UK` (or any market with `card_fit.enabled=true`).
 - On step 1, show `Recommended Amex Cards` panel.
 - Explain: pre-form guidance is adapter-owned, not hardcoded in journey fields.
 
@@ -85,6 +153,47 @@ This helps produce consistent intervention examples during leadership demos.
 - Keep `quality_guidance.enabled=true`.
 - Create error-prone interaction pattern.
 - Show quality hint banner without exposing approval score.
+
+## Step-by-step validation scenarios (demo app)
+
+Use these in order after selecting `UK` market and entering journey:
+
+1. Scenario A: Card-Fit appears on step 1
+- Action: Open journey step 1 and wait 1-2 seconds.
+- Expect:
+  - `Recommended Amex Cards` panel appears.
+  - Decision panel shows action `SHOW_CARD_FIT` with `model_version` like `policy-v*`.
+
+2. Scenario B: Early hesitation should not trigger aggressive intervention
+- Action:
+  - Focus first field, type 1-2 chars, pause ~4 seconds, continue typing.
+- Expect:
+  - No abrupt banner (`save/resume`) at very early interaction.
+  - Decision panel may show `NO_ACTION` or mild action; no disruptive UI.
+
+3. Scenario C: Late-stage abandonment risk triggers intervention
+- Action:
+  - Move to step 4 (review).
+  - Pause for ~20-30 seconds, make multiple edits/backspaces in income/employment fields, then stop typing.
+- Expect:
+  - In-form banner appears (`SHOW_SAVE_RESUME`) or a nudge path is chosen based on policy/fallback.
+  - Decision panel reflects elevated risk context and non-zero confidence.
+  - Intervention only appears when confidence band is `HIGH`.
+
+4. Scenario D: AI toggle OFF safety check
+- Action: Toggle AI OFF from demo overlay and repeat a few field interactions.
+- Expect:
+  - Decision panel shows AI disabled.
+  - No AI interventions render.
+
+5. Scenario E: Kill-switch fallback check
+- Action:
+  - Set `ml_first_policy.killSwitch=true` in `/Users/sauravpahuja/Documents/ML-Card-Proj/ai-platform/gateway/config/capabilities/tenant-uk.json`.
+  - Restart gateway (`docker compose up -d gateway`).
+  - Repeat Scenario C.
+- Expect:
+  - Heuristic fallback path activates (`model_version` often `preacq-v1` for pre-acq fallback decisions).
+  - Interventions remain scope-safe and dismissible.
 
 ## Talking points for leadership
 
@@ -132,7 +241,14 @@ cd e2e && npx playwright test tests/ai-adaptation.spec.ts --project=chromium
 - Confirm market has `card_fit.enabled=true`.
 - Confirm you are on journey step 1.
 
+### Model not updating after retrain
+
+- Ensure `ai-platform/docker-compose.yml` has `./models:/models` mount for `ai-service`.
+- Re-run model reload endpoint after training.
+- Check decision panel `Model` field changed to newer policy version.
+
 ### Too many or too-early hints
 
 - Increase `cooldowns.hintMs` and/or interaction thresholds.
 - Validate attention budget settings in gateway capability config.
+- Confirm medium-confidence actions are being gated to `NO_ACTION` (decision panel `confidenceBand` + `suppressedBy`).

@@ -14,49 +14,49 @@ const SCENARIOS: ScenarioDef[] = [
   {
     value: 'normal',
     label: 'Normal User',
-    description: 'Steady typing → NO_ACTION',
+    description: 'Steady typing with healthy completion outcome',
     badge: 'LOW RISK',
     badgeColor: 'bg-green-100 text-green-700',
   },
   {
     value: 'high-intent',
     label: 'High-Intent User',
-    description: 'Fast typing, no errors → Fast-track offer',
+    description: 'Fast typing, low friction, high completion propensity',
     badge: 'FAST TRACK',
     badgeColor: 'bg-blue-100 text-blue-700',
   },
   {
     value: 'premium-user',
     label: 'Premium User',
-    description: 'Confident entry → Premium card suggestion',
+    description: 'Confident entry with premium preference signals',
     badge: 'PREMIUM',
     badgeColor: 'bg-indigo-100 text-indigo-700',
   },
   {
     value: 'hesitant',
     label: 'Hesitant User',
-    description: 'Long dwell, few keystrokes → SHOW_TOOLTIP',
+    description: 'Long dwell and low typing, typically low completion',
     badge: 'HELP',
     badgeColor: 'bg-amber-100 text-amber-700',
   },
   {
     value: 'error-prone',
     label: 'Error-Prone User',
-    description: 'High backspaces → MARK_OPTIONAL',
+    description: 'Backspace heavy behavior and likely quality intervention',
     badge: 'SIMPLIFY',
     badgeColor: 'bg-purple-100 text-purple-700',
   },
   {
     value: 'email-error-loop',
     label: 'Email Error Loop',
-    description: 'Invalid email attempts → SHOW_TOOLTIP on email',
+    description: 'Validation loop behavior with elevated drop-off risk',
     badge: 'EMAIL',
     badgeColor: 'bg-orange-100 text-orange-700',
   },
   {
     value: 'near-drop-off',
     label: 'Near Drop-Off',
-    description: 'Inactivity 5s → Drop-off risk detected',
+    description: 'Inactivity pattern with deterministic drop-off outcome',
     badge: 'HIGH RISK',
     badgeColor: 'bg-red-100 text-red-700',
   },
@@ -102,6 +102,9 @@ export function ScenarioSelector() {
           <p className="text-xs text-slate-500 italic">{active.description}</p>
         </div>
       )}
+      <p className="mt-2 text-[11px] text-slate-400">
+        Each replay posts deterministic outcomes so KPI uplift updates in real time.
+      </p>
     </div>
   )
 }

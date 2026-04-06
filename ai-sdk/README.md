@@ -50,6 +50,28 @@ React App
 - safe dismissal and expiry hooks
 - no-op when SDK/config disabled
 
+### Event telemetry normalization
+
+`useAIField(...).handlers.trackEvent(...)` sends canonical interaction telemetry by default:
+
+- `field`
+- `timestamp`
+- `features` (`time_spent`, `keystrokes`, `backspaces`, `focus_count`, `errors`)
+- action interaction flags (`action_shown`, `action_dismissed`, `action_accepted`)
+- outcome fields (`completed`, `time_to_complete`)
+
+This keeps gateway event logs training-ready without journey-specific instrumentation code.
+
+### Decision debug metadata
+
+Decision metadata includes model-debug fields used by the demo and troubleshooting:
+
+- `confidenceBand` (`LOW|MEDIUM|HIGH`)
+- `rawFeatures`
+- `derivedFeatures`
+- `validation` warnings/errors
+- `topFactors`
+
 ## Adapter model (market opt-in)
 
 `useAIJourneyAdapter` controls pre-acquisition and in-form capabilities centrally:

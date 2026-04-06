@@ -44,10 +44,36 @@ function normalizeAction(raw) {
   }
 }
 
+function confidenceBand(score) {
+  const value = Number.isFinite(Number(score)) ? Math.max(0, Math.min(1, Number(score))) : 0
+  if (value >= 0.7) return 'HIGH'
+  if (value >= 0.3) return 'MEDIUM'
+  return 'LOW'
+}
+
+function applyConfidenceGate(action, score) {
+  const normalizedAction = normalizeAction(action)
+  const band = confidenceBand(score)
+  if (normalizedAction === 'NO_ACTION') {
+    return { action: normalizedAction, confidenceBand: band, suppressed: false }
+  }
+  if (band === 'HIGH') {
+    return { action: normalizedAction, confidenceBand: band, suppressed: false }
+  }
+  return { action: 'NO_ACTION', confidenceBand: band, suppressed: true }
+}
+
 function resolvePriorityOrder(capabilitiesConfig) {
   const configured = capabilitiesConfig?.priority_order
   if (!Array.isArray(configured) || configured.length === 0) return DEFAULT_PRIORITY_ORDER
   return configured.map((v) => String(v || '').toUpperCase()).filter(Boolean)
+}
+
+function shouldApplyRuleAsGuardrail(ruleResult, capabilitiesConfig) {
+  if (!ruleResult?.matched) return false
+  if (capabilitiesConfig?.rule_engine?.guardrailOnly === false) return true
+  const action = normalizeAction(ruleResult.action)
+  return action === 'NO_ACTION' || ruleResult.metadata?.guardrail === true
 }
 
 function experimentIdForPreAcq(decisionType) {
@@ -127,28 +153,36 @@ async function runPipeline(params, services) {
     topFactors = [],
     featureVersion = builtFeatures.featureVersion,
     shadow = null,
-  }) => ({
-    action: normalizeAction(action),
-    message: message || '',
-    confidence: typeof confidence === 'number' ? confidence : 0.6,
-    rule_id: ruleId,
-    experiment_variant: experimentVariant,
-    model_version: modelVersion,
-    scope: preAcqScope,
-    metadata: {
-      ...metadata,
-      topFactors: Array.isArray(topFactors) ? topFactors : [],
-      featureVersion,
-      shadow: shadow || null,
+  }) => {
+    const gate = applyConfidenceGate(action, confidence)
+    return {
+      action: gate.action,
+      message: gate.suppressed ? '' : (message || ''),
+      confidence: typeof confidence === 'number' ? confidence : 0.6,
+      rule_id: ruleId,
+      experiment_variant: experimentVariant,
+      model_version: modelVersion,
+      scope: preAcqScope,
+      metadata: {
+        ...metadata,
+        topFactors: Array.isArray(topFactors) ? topFactors : [],
+        featureVersion,
+        confidenceBand: gate.confidenceBand,
+        rawFeatures: builtFeatures.rawFeatures || {},
+        derivedFeatures: builtFeatures.derivedFeatures || {},
+        validation: builtFeatures.validation || { valid: true, errors: [], warnings: [] },
+        suppressedBy: gate.suppressed ? 'low_confidence' : null,
+        shadow: shadow || null,
+        latencyMs: Date.now() - startMs,
+      },
+      latency_ms: Date.now() - startMs,
+      drop_off_risk: null,
+      drop_off_confidence: null,
+      mlAction: action,
       latencyMs: Date.now() - startMs,
-    },
-    latency_ms: Date.now() - startMs,
-    drop_off_risk: null,
-    drop_off_confidence: null,
-    mlAction: action,
-    latencyMs: Date.now() - startMs,
-    _meta: { experimentId: null, tooltipKey: null, level: 'mild', features: [] },
-  })
+      _meta: { experimentId: null, tooltipKey: null, level: 'mild', features: [] },
+    }
+  }
 
   // Pre-acquisition routing tries ML policy first (when enabled/in-rollout),
   // then falls back to deterministic capability logic to avoid hard failures.
@@ -169,6 +203,7 @@ async function runPipeline(params, services) {
         journey,
         sessionId,
         context,
+        market: resolvedMarket,
         scope: preAcqScope,
         phase: phase || 'pre_form',
         decisionType: 'card_fit',
@@ -192,12 +227,16 @@ async function runPipeline(params, services) {
       })
       return buildPreAcqResult({
         action: policyDecision.action,
-        message: policyDecision.message,
+        message: policyDecision.action === 'SHOW_CARD_FIT'
+          ? cardFit.message
+          : (policyDecision.message || ''),
         confidence: policyDecision.confidence,
         modelVersion: policyDecision.modelVersion || 'policy-v1',
         metadata: {
           cards: policyDecision.action === 'SHOW_CARD_FIT' ? cardFit.recommendations : [],
           source: 'ml_policy',
+          personalization_level: cardFit.personalizationLevel,
+          evidence_signals: cardFit.evidenceSignals,
           decision_type: 'card_fit',
           phase: phase || 'pre_form',
           selectedBy: policyDecision.selectedBy,
@@ -232,12 +271,14 @@ async function runPipeline(params, services) {
 
     return buildPreAcqResult({
       action: 'SHOW_CARD_FIT',
-      message: 'Top matches selected for your needs. Compare and continue with confidence.',
+      message: cardFit.message,
       confidence: cardFit.confidence,
       modelVersion: mlCardFit?.error ? 'preacq-rules-v1' : (mlCardFit.model_version || 'preacq-v1'),
       metadata: {
         cards: cardFit.recommendations,
         source: cardFit.source,
+        personalization_level: cardFit.personalizationLevel,
+        evidence_signals: cardFit.evidenceSignals,
         decision_type: 'card_fit',
         phase: phase || 'pre_form',
       },
@@ -266,6 +307,7 @@ async function runPipeline(params, services) {
         journey,
         sessionId,
         context,
+        market: resolvedMarket,
         scope: preAcqScope,
         phase: phase || 'in_form',
         decisionType: 'abandonment',
@@ -327,6 +369,7 @@ async function runPipeline(params, services) {
         journey,
         sessionId,
         context,
+        market: resolvedMarket,
         scope: preAcqScope,
         phase: phase || 'in_form',
         decisionType: 'quality_guidance',
@@ -385,6 +428,7 @@ async function runPipeline(params, services) {
         journey,
         sessionId,
         context,
+        market: resolvedMarket,
         scope: preAcqScope,
         phase: phase || 'in_form',
         decisionType: 'auto',
@@ -478,22 +522,25 @@ async function runPipeline(params, services) {
   }
 
   // Stage 3: Load configs for tenant
-  const [rulesConfig, tooltipsConfig, experimentsConfig] = await Promise.all([
+  const [rulesConfig, tooltipsConfig, experimentsConfig, capabilitiesConfig] = await Promise.all([
     configLoader.get('rules', tenantId),
     configLoader.get('tooltips', tenantId),
     configLoader.get('experiments', tenantId),
+    configLoader.get('capabilities', tenantId),
   ])
 
   // Stage 4: Evaluate rules — scope is enforced inside evaluateRules
   const ruleResult = evaluateRules(rulesConfig.rules || [], tenantId, journey, context, mlResult, requestScope)
 
   // Stage 5: Determine final action
-  const finalAction = normalizeAction(ruleResult.matched ? ruleResult.action : mlResult.action)
+  const ruleApplied = shouldApplyRuleAsGuardrail(ruleResult, capabilitiesConfig)
+  const confidenceGate = applyConfidenceGate(ruleApplied ? ruleResult.action : mlResult.action, mlResult.confidence)
+  const finalAction = confidenceGate.action
 
   // Stage 6: Assign experiment variant
   let experimentVariant = null
   let experimentId = null
-  if (ruleResult.matched && ruleResult.metadata?.experimentId) {
+  if (ruleApplied && ruleResult.metadata?.experimentId) {
     experimentId = ruleResult.metadata.experimentId
     const expResult = assignVariant(experimentsConfig.experiments || [], experimentId, sessionId || '')
     experimentVariant = expResult.variant
@@ -501,12 +548,17 @@ async function runPipeline(params, services) {
 
   // Stage 7: Resolve tooltip message
   const tooltipSvc = createTooltipService({ config: tooltipsConfig })
-  const tooltipKey = ruleResult.metadata?.tooltipKey
-  const level = ruleResult.metadata?.level || 'mild'
-  const resolvedScope = ruleResult.scope || requestScope || { type: 'GLOBAL' }
+  const tooltipKey = ruleApplied ? ruleResult.metadata?.tooltipKey : null
+  const level = ruleApplied ? (ruleResult.metadata?.level || 'mild') : 'mild'
+  const resolvedScope = ruleApplied
+    ? (ruleResult.scope || requestScope || { type: 'GLOBAL' })
+    : (requestScope || { type: 'GLOBAL' })
   let message = mlResult.message || ''
   if (tooltipKey) {
     message = tooltipSvc.resolve(tooltipKey, resolvedMarket, level, resolvedScope) || message
+  }
+  if (confidenceGate.suppressed) {
+    message = ''
   }
 
   // Build result — scope from matched rule is included in response
@@ -514,15 +566,22 @@ async function runPipeline(params, services) {
     action: finalAction,
     message,
     confidence: mlResult.confidence,
-    rule_id: ruleResult.rule_id,
+    rule_id: ruleApplied ? ruleResult.rule_id : null,
     experiment_variant: experimentVariant,
     model_version: mlResult.model_version,
     scope: resolvedScope,
     metadata: {
-      ...(ruleResult.metadata || {}),
+      ...(ruleApplied ? (ruleResult.metadata || {}) : {}),
+      ruleMatched: Boolean(ruleResult.matched),
+      guardrailApplied: ruleApplied,
       tooltipKey: tooltipKey || null,
       topFactors: mlResult.top_factors || [],
       featureVersion: mlResult.feature_version || builtFeatures.featureVersion,
+      confidenceBand: confidenceGate.confidenceBand,
+      rawFeatures: builtFeatures.rawFeatures || {},
+      derivedFeatures: builtFeatures.derivedFeatures || {},
+      validation: builtFeatures.validation || { valid: true, errors: [], warnings: [] },
+      suppressedBy: confidenceGate.suppressed ? 'low_confidence' : null,
       shadow: mlResult.shadow || null,
       latencyMs: Date.now() - startMs,
     },

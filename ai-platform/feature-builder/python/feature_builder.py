@@ -48,6 +48,11 @@ def _field_type_code(field_name: str) -> float:
     return 0.0
 
 
+def _phase_code(context: Dict) -> float:
+    phase = str(context.get("phase") or "").lower()
+    return 0.0 if phase == "pre_form" else 1.0
+
+
 def build_feature_map(context: Dict | None = None, scope: Dict | None = None) -> Dict[str, float]:
     context = context or {}
     scope = scope or {}
@@ -59,7 +64,9 @@ def build_feature_map(context: Dict | None = None, scope: Dict | None = None) ->
     errors = _to_number(context.get("errors"), 0.0)
     progress_ratio = max(0.0, min(1.0, _to_number(context.get("progress_ratio"), 0.0)))
     step_index = max(1.0, _to_number(context.get("step_index", 1.0), 1.0))
+    phase_code = _phase_code(context)
     session_age_seconds = max(0.0, _to_number(context.get("session_age_ms"), 0.0) / 1000.0)
+    consecutive_valid_inputs = max(0.0, _to_number(context.get("consecutive_valid_inputs"), 0.0))
     field_name = _infer_field_name(context, scope)
     field_type = _field_type_code(field_name)
 
@@ -68,6 +75,8 @@ def build_feature_map(context: Dict | None = None, scope: Dict | None = None) ->
     error_ratio = backspaces / max(keystrokes, 1.0)
     progress_rate = progress_ratio / max(session_age_seconds, 1.0)
     focus_intensity = focus_count / max(keystrokes, 1.0)
+    focus_switch_rate = focus_count / max(time_spent, 1.0)
+    stability_score = consecutive_valid_inputs / max(keystrokes, 1.0)
 
     return {
         "time_spent": time_spent,
@@ -77,6 +86,7 @@ def build_feature_map(context: Dict | None = None, scope: Dict | None = None) ->
         "errors": errors,
         "progress_ratio": progress_ratio,
         "step_index": step_index,
+        "phase_code": phase_code,
         "field_type_code": field_type,
         "session_age_seconds": session_age_seconds,
         "hesitation_score": hesitation_score,
@@ -84,6 +94,39 @@ def build_feature_map(context: Dict | None = None, scope: Dict | None = None) ->
         "error_ratio": error_ratio,
         "progress_rate": progress_rate,
         "focus_intensity": focus_intensity,
+        "focus_switch_rate": focus_switch_rate,
+        "stability_score": stability_score,
+    }
+
+
+def validate_feature_inputs(context: Dict | None = None) -> Dict[str, object]:
+    context = context or {}
+    errors: List[str] = []
+    warnings: List[str] = []
+
+    time_spent = max(0.0, _to_number(context.get("time_spent"), 0.0))
+    keystrokes = max(0.0, _to_number(context.get("keystrokes"), 0.0))
+    backspaces = max(0.0, _to_number(context.get("backspaces"), 0.0))
+    focus_count = max(0.0, _to_number(context.get("focus_count"), 0.0))
+    progress_ratio = _to_number(context.get("progress_ratio"), 0.0)
+
+    if time_spent > 0.0 and keystrokes == 0.0:
+        warnings.append("suspicious:time_spent_without_keystrokes")
+    if backspaces > keystrokes:
+        warnings.append("suspicious:backspaces_exceed_keystrokes")
+    if focus_count > 0.0 and time_spent == 0.0:
+        warnings.append("suspicious:focus_without_time_spent")
+    if progress_ratio < 0.0 or progress_ratio > 1.0:
+        errors.append("invalid:progress_ratio_out_of_range")
+    if time_spent > 120000.0:
+        warnings.append("outlier:time_spent")
+    if keystrokes > 400.0:
+        warnings.append("outlier:keystrokes")
+
+    return {
+        "valid": len(errors) == 0,
+        "errors": errors,
+        "warnings": warnings,
     }
 
 

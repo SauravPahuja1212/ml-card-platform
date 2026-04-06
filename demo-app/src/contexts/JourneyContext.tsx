@@ -12,9 +12,9 @@ export const INITIAL_JOURNEY_STATE: JourneyState = {
   screen: 'market-select',
   currentStep: 1,
   formData: {
-    personal: { firstName: '', lastName: '', email: '', phone: '' },
-    employment: { employerName: '', annualIncome: '' },
-    identity: { identityNumber: '' },
+    personal: { firstName: '', lastName: '', email: '', phone: '', dateOfBirth: '', postcode: '' },
+    employment: { employerName: '', annualIncome: '', employmentType: '', yearsAtEmployer: '', rewardPreference: '' },
+    identity: { identityNumber: '', addressLine1: '', city: '', residencyStatus: '' },
   },
   fieldMetrics: {},
   decision: null,

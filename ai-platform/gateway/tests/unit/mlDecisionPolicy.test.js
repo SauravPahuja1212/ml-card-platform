@@ -52,9 +52,9 @@ describe('mlDecisionPolicy.decideWithPolicy', () => {
 
   test('chooses highest valid reward action in ml_first mode', async () => {
     const aiClient = makeAiClient({
-      SHOW_TOOLTIP: 0.32,
-      MARK_OPTIONAL: 0.41,
-      SHOW_NUDGE: 0.61,
+      SHOW_TOOLTIP: 0.72,
+      MARK_OPTIONAL: 0.74,
+      SHOW_NUDGE: 0.81,
       NONE: 0.15,
     })
     const result = await decideWithPolicy(
@@ -71,6 +71,10 @@ describe('mlDecisionPolicy.decideWithPolicy', () => {
           keystrokes: 2,
           backspaces: 5,
           focus_count: 3,
+          progress_ratio: 0.6,
+          step_index: 3,
+          session_age_ms: 26000,
+          fields_touched: 4,
           interventions_shown: 0,
           ms_since_last_intervention: 50000,
         },
@@ -88,9 +92,9 @@ describe('mlDecisionPolicy.decideWithPolicy', () => {
 
   test('supports deterministic exploration when epsilon is 1', async () => {
     const aiClient = makeAiClient({
-      SHOW_TOOLTIP: 0.7,
-      MARK_OPTIONAL: 0.5,
-      SHOW_NUDGE: 0.45,
+      SHOW_TOOLTIP: 0.82,
+      MARK_OPTIONAL: 0.76,
+      SHOW_NUDGE: 0.74,
       NONE: 0.2,
     })
     const result = await decideWithPolicy(
@@ -107,6 +111,10 @@ describe('mlDecisionPolicy.decideWithPolicy', () => {
           keystrokes: 3,
           backspaces: 4,
           focus_count: 4,
+          progress_ratio: 0.6,
+          step_index: 3,
+          session_age_ms: 26000,
+          fields_touched: 4,
           interventions_shown: 0,
           ms_since_last_intervention: 50000,
         },
@@ -121,5 +129,71 @@ describe('mlDecisionPolicy.decideWithPolicy', () => {
     expect(result.selectedBy).toBe('explore')
     expect(result.action).not.toBe('SHOW_TOOLTIP')
   })
-})
 
+  test('does not apply policy when kill switch is on', async () => {
+    const result = await decideWithPolicy(
+      {
+        requestId: 'req-4',
+        tenantId: 'tenant-1',
+        journey: 'credit-card',
+        sessionId: 'sess-4',
+        phase: 'in_form',
+        decisionType: 'auto',
+        scope: { type: 'PAGE', page: 'journey' },
+        context: {
+          time_spent: 12000,
+          keystrokes: 4,
+          backspaces: 2,
+          focus_count: 3,
+          progress_ratio: 0.5,
+          step_index: 3,
+          session_age_ms: 22000,
+          fields_touched: 3,
+        },
+        capabilitiesConfig: {
+          ml_first_policy: { enabled: true, killSwitch: true, mode: 'ml_first' },
+        },
+      },
+      { aiClient: makeAiClient({ SHOW_NUDGE: 0.8, SHOW_TOOLTIP: 0.4, MARK_OPTIONAL: 0.5, NONE: 0.2 }) }
+    )
+    expect(result.applied).toBe(false)
+  })
+
+  test('respects rollout percent in ml_first mode', async () => {
+    const aiClient = makeAiClient({
+      SHOW_TOOLTIP: 0.73,
+      MARK_OPTIONAL: 0.75,
+      SHOW_NUDGE: 0.8,
+      NONE: 0.15,
+    })
+    const result = await decideWithPolicy(
+      {
+        requestId: 'req-5',
+        tenantId: 'tenant-1',
+        journey: 'credit-card',
+        sessionId: 'sess-rollout-0',
+        phase: 'in_form',
+        decisionType: 'auto',
+        scope: { type: 'PAGE', page: 'journey' },
+        context: {
+          time_spent: 8000,
+          keystrokes: 2,
+          backspaces: 5,
+          focus_count: 3,
+          progress_ratio: 0.6,
+          step_index: 3,
+          session_age_ms: 26000,
+          fields_touched: 4,
+          interventions_shown: 0,
+          ms_since_last_intervention: 50000,
+        },
+        capabilitiesConfig: {
+          ml_first_policy: { enabled: true, mode: 'ml_first', rollout: { percent: 0 } },
+        },
+      },
+      { aiClient }
+    )
+    expect(result.applied).toBe(false)
+    expect(aiClient.predict).not.toHaveBeenCalled()
+  })
+})

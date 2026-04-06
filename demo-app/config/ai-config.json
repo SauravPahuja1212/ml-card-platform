@@ -62,9 +62,21 @@
     },
     "UK": {
       "features": {
-        "card_fit": { "enabled": false },
-        "abandonment": { "enabled": false },
-        "quality_guidance": { "enabled": false }
+        "card_fit": { "enabled": true, "modelVersion": "policy-v2" },
+        "abandonment": { "enabled": true, "modelVersion": "policy-v2" },
+        "quality_guidance": { "enabled": true, "modelVersion": "policy-v2" }
+      },
+      "requests": {
+        "card_fit": {
+          "triggerStage": "in_form",
+          "triggerLocation": "journey"
+        }
+      },
+      "thresholds": {
+        "interactionWindowMs": 7000
+      },
+      "cooldowns": {
+        "hintMs": 3000
       }
     }
   }

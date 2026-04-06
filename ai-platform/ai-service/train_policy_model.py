@@ -37,10 +37,11 @@ try:
 except Exception:
     FEATURE_NAMES = [
         "time_spent", "keystrokes", "backspaces", "focus_count", "errors",
-        "progress_ratio", "step_index", "field_type_code", "session_age_seconds",
+        "progress_ratio", "step_index", "phase_code", "field_type_code", "session_age_seconds",
         "hesitation_score", "typing_speed", "error_ratio", "progress_rate", "focus_intensity",
+        "focus_switch_rate", "stability_score",
     ]
-    FEATURE_VERSION = "fb_v1"
+    FEATURE_VERSION = "fb_v2"
 
     def build_feature_map(context: Dict, scope: Dict | None = None) -> Dict[str, float]:
         scope = scope or {}
@@ -51,7 +52,9 @@ except Exception:
         errors = float(context.get("errors", 0))
         progress_ratio = max(0.0, min(1.0, float(context.get("progress_ratio", 0))))
         step_index = max(1.0, float(context.get("step_index", 1)))
+        phase_code = 0.0 if context.get("phase") == "pre_form" else 1.0
         session_age_seconds = max(0.0, float(context.get("session_age_ms", 0)) / 1000.0)
+        consecutive_valid_inputs = max(0.0, float(context.get("consecutive_valid_inputs", 0)))
         return {
             "time_spent": time_spent,
             "keystrokes": keystrokes,
@@ -60,6 +63,7 @@ except Exception:
             "errors": errors,
             "progress_ratio": progress_ratio,
             "step_index": step_index,
+            "phase_code": phase_code,
             "field_type_code": 0.0,
             "session_age_seconds": session_age_seconds,
             "hesitation_score": time_spent + backspaces * 2.0,
@@ -67,6 +71,8 @@ except Exception:
             "error_ratio": backspaces / max(keystrokes, 1.0),
             "progress_rate": progress_ratio / max(session_age_seconds, 1.0),
             "focus_intensity": focus_count / max(keystrokes, 1.0),
+            "focus_switch_rate": focus_count / max(time_spent, 1.0),
+            "stability_score": consecutive_valid_inputs / max(keystrokes, 1.0),
         }
 
 
@@ -152,6 +158,8 @@ def _generate_context(rng: np.random.Generator, phase: str) -> Dict[str, float]:
         "progress_ratio": progress_ratio,
         "step_index": step_index,
         "session_age_ms": session_age_ms,
+        "consecutive_valid_inputs": max(0.0, keystrokes - backspaces - errors),
+        "phase": phase,
     }
 
 
@@ -211,4 +219,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

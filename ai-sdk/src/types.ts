@@ -19,6 +19,7 @@ export interface BehavioralMetrics {
   progress_ratio?: number;
   session_age_ms?: number;
   fields_touched?: number;
+  consecutive_valid_inputs?: number;
   interventions_shown?: number;
   ms_since_last_intervention?: number;
   active_field?: string;
@@ -67,6 +68,7 @@ export type DecisionAction =
 export interface DecisionMetadata {
   tooltipKey?: string;
   latencyMs?: number;
+  confidenceBand?: 'LOW' | 'MEDIUM' | 'HIGH' | string;
   cards?: Array<{
     cardId: string;
     name: string;
@@ -77,6 +79,14 @@ export interface DecisionMetadata {
   qualityScore?: number;
   topFactors?: Array<{ feature: string; impact: string }>;
   featureVersion?: string;
+  rawFeatures?: Record<string, number>;
+  derivedFeatures?: Record<string, number>;
+  validation?: {
+    valid: boolean;
+    errors: string[];
+    warnings: string[];
+  };
+  suppressedBy?: string | null;
   shadow?: Record<string, unknown> | null;
   [key: string]: unknown;
 }

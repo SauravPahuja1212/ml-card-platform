@@ -39,7 +39,11 @@ async function eventsRoutes(fastify) {
       // Update outcome in decision log when eventType is completion or drop_off (Req 6.4)
       if ((body.eventType === 'completion' || body.eventType === 'drop_off') && body.sessionId) {
         try {
-          await decisionService.updateOutcome(body.sessionId, body.eventType, body.payload || {});
+          await decisionService.updateOutcome(body.sessionId, body.eventType, {
+            ...(body.payload || {}),
+            interaction: event.interaction || null,
+            labels: event.labels || null,
+          });
         } catch (outcomeErr) {
           req.log.error({ requestId, err: outcomeErr.message }, 'POST /events outcome update failed');
         }

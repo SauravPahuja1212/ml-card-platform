@@ -5,6 +5,7 @@ import { AIBadge } from './AIBadge'
 import { DecisionPanel } from './DecisionPanel'
 import { ScenarioSelector } from './ScenarioSelector'
 import { IntegrationShowcase } from './IntegrationShowcase'
+import { KPIPanel } from './KPIPanel'
 
 interface DemoModeOverlayProps {
   activeField?: string | null
@@ -63,6 +64,11 @@ export function DemoModeOverlay({ activeField }: DemoModeOverlayProps) {
       {/* Scenario selector */}
       <div className="pointer-events-auto">
         <ScenarioSelector />
+      </div>
+
+      {/* KPI panel */}
+      <div className="pointer-events-auto">
+        <KPIPanel />
       </div>
     </div>
   )

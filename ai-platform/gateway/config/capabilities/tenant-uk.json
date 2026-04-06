@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "ml_first_policy": {
+    "enabled": true,
+    "killSwitch": false,
+    "mode": "ml_first",
+    "epsilon": 0.1,
+    "interventionEligibility": {
+      "global": {
+        "minSessionAgeMs": 9000,
+        "minFieldsTouched": 2,
+        "minKeystrokes": 2
+      },
+      "byAction": {
+        "SHOW_TOOLTIP": {
+          "minSessionAgeMs": 11000,
+          "minStepIndex": 2
+        },
+        "MARK_OPTIONAL": {
+          "minSessionAgeMs": 15000,
+          "minStepIndex": 2,
+          "minProgressRatio": 0.25
+        },
+        "SHOW_NUDGE": {
+          "minSessionAgeMs": 26000,
+          "minStepIndex": 3,
+          "minProgressRatio": 0.5
+        }
+      }
+    },
+    "rollout": {
+      "percent": 100,
+      "byMarket": {
+        "UK": 100
+      },
+      "byTenant": {
+        "tenant-uk": 100
+      }
+    }
+  },
+  "rule_engine": {
+    "guardrailOnly": true
+  },
+  "attention_budget": {
+    "maxInterventionsPerSession": 3,
+    "cooldownMs": 9000
+  },
+  "abandonment": {
+    "messages": {
+      "save_resume": "Need a break? Save and return later to finish your UK card application.",
+      "nudge": "You are nearly there. A few details left for a faster decision."
+    }
+  },
+  "quality_guidance": {
+    "messages": {
+      "hint": "Quick check: ensure your details match your official UK records to avoid delays."
+    }
+  }
+}

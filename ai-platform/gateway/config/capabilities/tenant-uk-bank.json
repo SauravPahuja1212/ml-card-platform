@@ -2,9 +2,22 @@
   "version": "1.0.0",
   "ml_first_policy": {
     "enabled": true,
+    "killSwitch": false,
     "mode": "hybrid",
     "hybridTrafficPercent": 30,
+    "rollout": {
+      "percent": 30,
+      "byMarket": {
+        "UK": 40
+      },
+      "byTenant": {
+        "tenant-uk-bank": 30
+      }
+    },
     "epsilon": 0.2
+  },
+  "rule_engine": {
+    "guardrailOnly": true
   },
   "attention_budget": {
     "maxInterventionsPerSession": 3,

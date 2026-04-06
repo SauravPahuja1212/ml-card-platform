@@ -21,13 +21,13 @@ describe('preAcquisitionService.evaluateAbandonment', () => {
     })
 
     expect(result.action).toBe('NO_ACTION')
-    expect(result.metadata.policy).toBe('blocked_or_low_risk')
+    expect(result.metadata.policy).toBe('early_stage_suppression')
   })
 
   test('returns save/resume only when late-stage policy gates are satisfied', () => {
     const result = evaluateAbandonment({
       time_spent: 28000,
-      keystrokes: 0,
+      keystrokes: 3,
       backspaces: 12,
       focus_count: 6,
       errors: 4,

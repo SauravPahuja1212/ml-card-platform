@@ -47,6 +47,9 @@ const EXPERIMENTS_CONFIG = {
 
 const CAPABILITIES_CONFIG = {
   version: '1.0.0',
+  rule_engine: {
+    guardrailOnly: true,
+  },
   abandonment: {
     thresholds: { save_resume: 0.72, nudge: 0.6 },
   },
@@ -87,7 +90,7 @@ describe('runPipeline', () => {
     expect(result.experiment_variant).toBeNull()
   })
 
-  test('rule match → overrides ML action with rule action', async () => {
+  test('rule match does not override ML action when guardrail-only mode is enabled', async () => {
     const services = {
       aiClient: { predict: jest.fn().mockResolvedValue({ action: 'continue', message: 'ok', confidence: 0.9, model_version: 'v1' }) },
       configLoader: makeConfigLoader(),
@@ -97,9 +100,30 @@ describe('runPipeline', () => {
       context: { time_spent: 6000, keystrokes: 0, backspaces: 0, focus_count: 1 },
     }
     const result = await runPipeline(params, services)
+    expect(result.action).toBe('NO_ACTION')
+    expect(result.rule_id).toBeNull()
+    expect(result.metadata.ruleMatched).toBe(true)
+    expect(result.metadata.guardrailApplied).toBe(false)
+    expect(result.mlAction).toBe('continue')
+  })
+
+  test('rule match overrides action when guardrail-only mode is disabled', async () => {
+    const services = {
+      aiClient: { predict: jest.fn().mockResolvedValue({ action: 'continue', message: 'ok', confidence: 0.9, model_version: 'v1' }) },
+      configLoader: makeConfigLoader({
+        capabilities: {
+          ...CAPABILITIES_CONFIG,
+          rule_engine: { guardrailOnly: false },
+        },
+      }),
+    }
+    const params = {
+      ...BASE_PARAMS,
+      context: { time_spent: 6000, keystrokes: 0, backspaces: 0, focus_count: 1 },
+    }
+    const result = await runPipeline(params, services)
     expect(result.action).toBe('SHOW_TOOLTIP')
     expect(result.rule_id).toBe('near-drop-off')
-    expect(result.mlAction).toBe('continue')
   })
 
   test('result contains all required fields', async () => {
@@ -112,6 +136,17 @@ describe('runPipeline', () => {
     expect(typeof result.confidence).toBe('number')
     expect(typeof result.model_version).toBe('string')
     expect(result.model_version).toBe('v2')
+  })
+
+  test('suppresses non-high-confidence interventions to NO_ACTION', async () => {
+    const services = {
+      aiClient: { predict: jest.fn().mockResolvedValue({ action: 'show_help', message: 'assist', confidence: 0.52, model_version: 'v1' }) },
+      configLoader: makeConfigLoader(),
+    }
+    const result = await runPipeline(BASE_PARAMS, services)
+    expect(result.action).toBe('NO_ACTION')
+    expect(result.metadata.confidenceBand).toBe('MEDIUM')
+    expect(result.metadata.suppressedBy).toBe('low_confidence')
   })
 
   test('recommendationEngine.enrich is called when provided', async () => {
@@ -182,7 +217,7 @@ describe('runPipeline', () => {
         scope: { type: 'PAGE', page: 'journey' },
         context: {
           time_spent: 28000,
-          keystrokes: 0,
+          keystrokes: 3,
           backspaces: 12,
           focus_count: 6,
           errors: 4,
@@ -204,9 +239,9 @@ describe('runPipeline', () => {
         predict: jest.fn(async (_requestId, payload) => {
           if (payload.decision_type === 'policy') {
             const scoreByAction = {
-              SHOW_TOOLTIP: 0.35,
-              MARK_OPTIONAL: 0.44,
-              SHOW_NUDGE: 0.66,
+              SHOW_TOOLTIP: 0.72,
+              MARK_OPTIONAL: 0.76,
+              SHOW_NUDGE: 0.82,
               NONE: 0.2,
             }
             return {
@@ -234,6 +269,15 @@ describe('runPipeline', () => {
         phase: 'in_form',
         decision_type: 'auto',
         scope: { type: 'PAGE', page: 'journey' },
+        context: {
+          ...BASE_PARAMS.context,
+          progress_ratio: 0.62,
+          step_index: 3,
+          session_age_ms: 26000,
+          fields_touched: 4,
+          interventions_shown: 0,
+          ms_since_last_intervention: 50000,
+        },
       },
       services
     )

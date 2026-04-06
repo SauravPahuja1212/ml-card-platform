@@ -16,6 +16,8 @@ export function PersonalDetailsStep() {
   const lastNameTracker = useFieldTracker('lastName')
   const emailTracker = useFieldTracker('email')
   const phoneTracker = useFieldTracker('phone')
+  const dobTracker = useFieldTracker('dateOfBirth')
+  const postcodeTracker = useFieldTracker('postcode')
 
   function isHighlighted(fieldId: string) {
     return demoMode && adaptation?.triggerFieldId === fieldId
@@ -138,6 +140,40 @@ export function PersonalDetailsStep() {
           highlighted={isHighlighted('phone')}
           helpText={getHelpText('phone')}
           placeholder="+1 (555) 000-0000"
+        />
+
+        <FormField
+          id="dateOfBirth"
+          label="Date of Birth"
+          optional
+          value={personal.dateOfBirth}
+          onChange={(v) => {
+            dispatch({ type: 'UPDATE_FIELD', step: 'personal', field: 'dateOfBirth', value: v })
+            dobTracker.handlers.onChange(v)
+          }}
+          onFocus={() => { dobTracker.handlers.onFocus() }}
+          onBlur={() => { dobTracker.handlers.onBlur() }}
+          onKeyDown={(e) => dobTracker.handlers.onKeyDown(e)}
+          highlighted={isHighlighted('dateOfBirth')}
+          helpText={getHelpText('dateOfBirth')}
+          placeholder="DD/MM/YYYY"
+        />
+
+        <FormField
+          id="postcode"
+          label="Postcode"
+          optional
+          value={personal.postcode}
+          onChange={(v) => {
+            dispatch({ type: 'UPDATE_FIELD', step: 'personal', field: 'postcode', value: v })
+            postcodeTracker.handlers.onChange(v)
+          }}
+          onFocus={() => { postcodeTracker.handlers.onFocus() }}
+          onBlur={() => { postcodeTracker.handlers.onBlur() }}
+          onKeyDown={(e) => postcodeTracker.handlers.onKeyDown(e)}
+          highlighted={isHighlighted('postcode')}
+          helpText={getHelpText('postcode')}
+          placeholder="Enter your postcode"
         />
       </div>
 

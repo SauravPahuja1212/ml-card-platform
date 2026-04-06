@@ -22,7 +22,7 @@ from app.schemas.request import PredictRequest
 from app.schemas.response import PredictResponse
 
 _DEFAULT_MODEL_VERSION = "v2.0.0"
-_FEATURE_VERSION = "fb_v1"
+_FEATURE_VERSION = "fb_v2"
 _POLICY_ACTIONS = ["SHOW_TOOLTIP", "MARK_OPTIONAL", "SHOW_NUDGE", "SHOW_CARD_FIT", "NONE"]
 
 # 3-class label -> action
@@ -34,7 +34,7 @@ _CLASS_TO_ACTION = {
 
 # Drop-off risk thresholds
 _DROPOFF_HIGH = 0.7
-_DROPOFF_MEDIUM = 0.4
+_DROPOFF_MEDIUM = 0.3
 
 # Engineered feature order must match gateway feature-builder spec.
 _DEFAULT_ENGINEERED_FEATURE_ORDER = [
@@ -45,6 +45,7 @@ _DEFAULT_ENGINEERED_FEATURE_ORDER = [
     "errors",
     "progress_ratio",
     "step_index",
+    "phase_code",
     "field_type_code",
     "session_age_seconds",
     "hesitation_score",
@@ -52,6 +53,8 @@ _DEFAULT_ENGINEERED_FEATURE_ORDER = [
     "error_ratio",
     "progress_rate",
     "focus_intensity",
+    "focus_switch_rate",
+    "stability_score",
 ]
 
 _FEATURE_BUILDER_PATH = Path(__file__).resolve().parents[3] / "feature-builder" / "python"
@@ -115,7 +118,9 @@ def _engineer_features_from_context(request: PredictRequest) -> Dict[str, float]
     errors = _to_number(getattr(ctx, "errors", 0))
     progress_ratio = max(0.0, min(1.0, _to_number(getattr(ctx, "progress_ratio", 0))))
     step_index = max(1.0, _to_number(getattr(ctx, "step_index", 1), 1))
+    phase_code = 0.0 if getattr(ctx, "phase", None) == "pre_form" else 1.0
     session_age_seconds = max(0.0, _to_number(getattr(ctx, "session_age_ms", 0)) / 1000.0)
+    consecutive_valid_inputs = max(0.0, _to_number(getattr(ctx, "consecutive_valid_inputs", 0)))
     field_type_code = _field_type_code(_infer_field_name(request))
 
     hesitation_score = time_spent + backspaces * 2.0
@@ -123,6 +128,8 @@ def _engineer_features_from_context(request: PredictRequest) -> Dict[str, float]
     error_ratio = backspaces / max(keystrokes, 1.0)
     progress_rate = progress_ratio / max(session_age_seconds, 1.0)
     focus_intensity = focus_count / max(keystrokes, 1.0)
+    focus_switch_rate = focus_count / max(time_spent, 1.0)
+    stability_score = consecutive_valid_inputs / max(keystrokes, 1.0)
 
     return {
         "time_spent": time_spent,
@@ -132,6 +139,7 @@ def _engineer_features_from_context(request: PredictRequest) -> Dict[str, float]
         "errors": errors,
         "progress_ratio": progress_ratio,
         "step_index": step_index,
+        "phase_code": phase_code,
         "field_type_code": field_type_code,
         "session_age_seconds": session_age_seconds,
         "hesitation_score": hesitation_score,
@@ -139,6 +147,8 @@ def _engineer_features_from_context(request: PredictRequest) -> Dict[str, float]
         "error_ratio": error_ratio,
         "progress_rate": progress_rate,
         "focus_intensity": focus_intensity,
+        "focus_switch_rate": focus_switch_rate,
+        "stability_score": stability_score,
     }
 
 
@@ -299,7 +309,7 @@ def _dropoff_from_model(model: Any, feature_vector: np.ndarray) -> Tuple[Optiona
 def _abandonment_action_from_risk(risk: float) -> Tuple[str, float]:
     if risk >= 0.75:
         return "show_nudge", risk
-    if risk >= 0.55:
+    if risk >= 0.5:
         return "show_help", risk
     return "continue", max(0.5, 1 - risk)
 

@@ -47,6 +47,7 @@ export interface AdapterRequestConfig {
 export interface AdapterRuntimeContext {
   stage?: DecisionPhase;
   locationKey?: string;
+  extraContext?: Record<string, unknown>;
 }
 
 export interface CardFitRecommendation {
@@ -237,7 +238,8 @@ export function useAIJourneyAdapter(params: {
       return null;
     }
 
-    const requestKey = `${sessionId}:${marketId || 'unknown'}:${cardFitRequestConfig.triggerStage}:${cardFitRequestConfig.triggerLocation || '*'}`;
+    const runtimeContextKey = JSON.stringify(runtime?.extraContext || {});
+    const requestKey = `${sessionId}:${marketId || 'unknown'}:${cardFitRequestConfig.triggerStage}:${cardFitRequestConfig.triggerLocation || '*'}:${runtimeContextKey}`;
     if (cardFitRequestKeyRef.current === requestKey) return null;
     cardFitRequestKeyRef.current = requestKey;
 
@@ -250,6 +252,7 @@ export function useAIJourneyAdapter(params: {
         market: marketId || undefined,
         marketId: marketId || undefined,
         trigger: cardFitRequestConfig.triggerEvent || 'journey_entry',
+        ...(runtime?.extraContext || {}),
       },
     });
 
@@ -270,6 +273,7 @@ export function useAIJourneyAdapter(params: {
     cardFitRequestConfig,
     fallbackStage,
     fallbackLocation,
+    runtime?.extraContext,
   ]);
 
   const dismissInFormDecision = useCallback(() => {
@@ -308,6 +312,7 @@ export function useAIJourneyAdapter(params: {
         progress_ratio: progressRatio,
         fields_touched: fieldsTouched,
         session_age_ms: sessionAgeMs,
+        ...(runtime?.extraContext || {}),
       };
       let decision: DecisionResponse | null = null;
 
@@ -380,6 +385,7 @@ export function useAIJourneyAdapter(params: {
     getDecision,
     abandonmentRequestConfig,
     qualityRequestConfig,
+    runtime?.extraContext,
   ]);
 
   const value = useMemo(() => ({

@@ -12,6 +12,7 @@ class BehavioralMetrics(BaseModel):
     progress_ratio: Optional[float] = 0
     session_age_ms: Optional[float] = 0
     fields_touched: Optional[float] = 0
+    consecutive_valid_inputs: Optional[float] = 0
     phase: Optional[Literal["pre_form", "in_form"]] = None
     active_field: Optional[str] = None
     field: Optional[str] = None

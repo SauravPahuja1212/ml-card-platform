@@ -16,6 +16,9 @@ export function EmploymentDetailsStep() {
 
   const employerTracker = useFieldTracker('employerName')
   const incomeTracker = useFieldTracker('annualIncome')
+  const employmentTypeTracker = useFieldTracker('employmentType')
+  const yearsTracker = useFieldTracker('yearsAtEmployer')
+  const rewardPreferenceTracker = useFieldTracker('rewardPreference')
 
   function isHighlighted(fieldId: string) {
     return demoMode && adaptation?.triggerFieldId === fieldId
@@ -119,6 +122,74 @@ export function EmploymentDetailsStep() {
           helpText={getHelpText('annualIncome')}
           placeholder={`Enter annual income in ${currencySymbol}`}
         />
+
+        <div className="flex flex-col gap-1">
+          <label htmlFor="employmentType" className="text-sm font-medium text-gray-700">
+            Employment Type <span className="ml-1 text-xs font-normal text-gray-400">(Optional)</span>
+          </label>
+          <select
+            id="employmentType"
+            value={employment.employmentType}
+            onChange={(e) => {
+              const value = e.target.value
+              dispatch({ type: 'UPDATE_FIELD', step: 'employment', field: 'employmentType', value })
+              employmentTypeTracker.handlers.onChange(value)
+            }}
+            onFocus={() => employmentTypeTracker.handlers.onFocus()}
+            onBlur={() => employmentTypeTracker.handlers.onBlur()}
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition-all duration-150 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Select employment type</option>
+            <option value="full_time">Full-time</option>
+            <option value="part_time">Part-time</option>
+            <option value="self_employed">Self-employed</option>
+            <option value="contractor">Contractor</option>
+          </select>
+        </div>
+
+        <FormField
+          id="yearsAtEmployer"
+          label="Years at Current Employer"
+          optional
+          value={employment.yearsAtEmployer}
+          onChange={(v) => {
+            dispatch({ type: 'UPDATE_FIELD', step: 'employment', field: 'yearsAtEmployer', value: v })
+            yearsTracker.handlers.onChange(v)
+          }}
+          onFocus={() => yearsTracker.handlers.onFocus()}
+          onBlur={() => yearsTracker.handlers.onBlur()}
+          onKeyDown={(e) => yearsTracker.handlers.onKeyDown(e)}
+          highlighted={isHighlighted('yearsAtEmployer')}
+          helpText={getHelpText('yearsAtEmployer')}
+          placeholder="e.g. 3"
+        />
+
+        <div className="flex flex-col gap-1">
+          <label htmlFor="rewardPreference" className="text-sm font-medium text-gray-700">
+            Card Reward Preference <span className="ml-1 text-xs font-normal text-gray-400">(Optional)</span>
+          </label>
+          <select
+            id="rewardPreference"
+            value={employment.rewardPreference}
+            onChange={(e) => {
+              const value = e.target.value
+              dispatch({ type: 'UPDATE_FIELD', step: 'employment', field: 'rewardPreference', value })
+              rewardPreferenceTracker.handlers.onChange(value)
+              rewardPreferenceTracker.requestDecision({ immediate: true, force: true })
+            }}
+            onFocus={() => rewardPreferenceTracker.handlers.onFocus()}
+            onBlur={() => rewardPreferenceTracker.handlers.onBlur()}
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition-all duration-150 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Select your preference</option>
+            <option value="travel">Travel rewards</option>
+            <option value="cashback">Cashback</option>
+            <option value="premium">Premium benefits</option>
+          </select>
+          <p className="text-xs text-gray-500">
+            This helps tailor card recommendations before you submit.
+          </p>
+        </div>
       </div>
 
       <div className="flex justify-between pt-2">

@@ -100,107 +100,145 @@ class TestFetchEvents:
 # ---------------------------------------------------------------------------
 
 class TestEngineerFeatures:
-    """Test feature engineering output shape and correctness."""
+    """Test outcome-based feature engineering output shape and correctness."""
 
-    def _make_event(self, session_id, time_spent=10, keystrokes=50,
-                    backspaces=5, focus_count=3):
+    def _make_interaction_event(
+        self,
+        session_id,
+        *,
+        time_spent=10,
+        keystrokes=50,
+        backspaces=5,
+        focus_count=3,
+        errors=0,
+        phase="in_form",
+    ):
         return {
             "sessionId": session_id,
             "journey": "checkout",
+            "eventType": "field_change",
             "payload": {
-                "time_spent": time_spent,
-                "keystrokes": keystrokes,
-                "backspaces": backspaces,
-                "focus_count": focus_count,
+                "field": "annualIncome",
+                "features": {
+                    "time_spent": time_spent,
+                    "keystrokes": keystrokes,
+                    "backspaces": backspaces,
+                    "focus_count": focus_count,
+                    "errors": errors,
+                    "step_index": 2,
+                    "progress_ratio": 0.45,
+                    "session_age_ms": time_spent + 1000,
+                    "fields_touched": 3,
+                    "consecutive_valid_inputs": max(1, keystrokes - backspaces),
+                    "phase": phase,
+                },
+            },
+        }
+
+    def _make_outcome_event(self, session_id, outcome="completion"):
+        return {
+            "sessionId": session_id,
+            "journey": "checkout",
+            "eventType": outcome,
+            "payload": {
+                "completed": outcome == "completion",
             },
         }
 
     def test_output_shape_single_session(self):
-        """X has 4 columns and y is 1D for a single session."""
-        events = [self._make_event("s1")]
+        events = [
+            self._make_interaction_event("s1"),
+            self._make_outcome_event("s1", "completion"),
+        ]
         X, y = engineer_features(events)
 
         assert X.ndim == 2
-        assert X.shape[1] == 4
         assert y.ndim == 1
         assert X.shape[0] == y.shape[0] == 1
+        assert X.shape[1] > 4
 
     def test_output_shape_multiple_sessions(self):
-        """One row per unique sessionId."""
         events = [
-            self._make_event("s1"),
-            self._make_event("s2"),
-            self._make_event("s3"),
+            self._make_interaction_event("s1"),
+            self._make_outcome_event("s1", "completion"),
+            self._make_interaction_event("s2"),
+            self._make_outcome_event("s2", "drop_off"),
+            self._make_interaction_event("s3"),
+            self._make_outcome_event("s3", "completion"),
         ]
         X, y = engineer_features(events)
 
-        assert X.shape == (3, 4)
+        assert X.shape[0] == 3
         assert y.shape == (3,)
 
     def test_aggregation_sums_keystrokes_across_events(self):
-        """Multiple events for the same session are aggregated (keystrokes summed)."""
-        events = [
-            self._make_event("s1", keystrokes=60),
-            self._make_event("s1", keystrokes=70),
-        ]
-        X, y = engineer_features(events)
+        from pipeline import features as feature_module
 
-        assert X.shape[0] == 1  # one session
-        assert X[0, 1] == 130   # keystrokes column (index 1)
+        events = [
+            self._make_interaction_event("s1", keystrokes=60),
+            self._make_interaction_event("s1", keystrokes=70),
+            self._make_outcome_event("s1", "completion"),
+        ]
+        X, _ = engineer_features(events)
+
+        idx = feature_module.FEATURE_NAMES.index("keystrokes")
+        assert X.shape[0] == 1
+        assert X[0, idx] == 130
 
     def test_aggregation_max_time_spent(self):
-        """time_spent is aggregated as max across events for the same session."""
+        from pipeline import features as feature_module
+
         events = [
-            self._make_event("s1", time_spent=20),
-            self._make_event("s1", time_spent=50),
+            self._make_interaction_event("s1", time_spent=20),
+            self._make_interaction_event("s1", time_spent=50),
+            self._make_outcome_event("s1", "completion"),
         ]
-        X, y = engineer_features(events)
+        X, _ = engineer_features(events)
 
-        assert X[0, 0] == 50  # time_spent column (index 0)
+        idx = feature_module.FEATURE_NAMES.index("time_spent")
+        assert X[0, idx] == 50
 
-    def test_label_engaged_when_keystrokes_gt_100_and_backspaces_lt_30(self):
-        """Label is 1 (engaged) when keystrokes > 100 and backspaces < 30."""
-        events = [self._make_event("s1", keystrokes=150, backspaces=10)]
+    def test_label_uses_observed_drop_off_outcome(self):
+        events = [
+            self._make_interaction_event("s1"),
+            self._make_outcome_event("s1", "drop_off"),
+        ]
         _, y = engineer_features(events)
         assert y[0] == 1
 
-    def test_label_not_engaged_when_keystrokes_le_100(self):
-        """Label is 0 when keystrokes <= 100."""
-        events = [self._make_event("s1", keystrokes=100, backspaces=5)]
+    def test_label_uses_observed_completion_outcome(self):
+        events = [
+            self._make_interaction_event("s1"),
+            self._make_outcome_event("s1", "completion"),
+        ]
         _, y = engineer_features(events)
         assert y[0] == 0
 
-    def test_label_not_engaged_when_backspaces_ge_30(self):
-        """Label is 0 when backspaces >= 30."""
-        events = [self._make_event("s1", keystrokes=150, backspaces=30)]
-        _, y = engineer_features(events)
-        assert y[0] == 0
-
-    def test_missing_payload_fields_default_to_zero(self):
-        """Missing payload fields default to 0 without raising an error."""
-        events = [{"sessionId": "s1", "journey": "checkout", "payload": {}}]
+    def test_sessions_without_outcome_are_excluded(self):
+        events = [
+            self._make_interaction_event("s1"),
+            self._make_interaction_event("s2"),
+            self._make_outcome_event("s2", "completion"),
+        ]
         X, y = engineer_features(events)
-
-        assert X.shape == (1, 4)
-        assert np.all(X[0] == 0)
+        assert X.shape[0] == 1
+        assert y.shape[0] == 1
 
     def test_empty_events_returns_empty_arrays(self):
-        """Empty event list returns empty arrays with correct shapes."""
         X, y = engineer_features([])
-
-        assert X.shape == (0, 4)
+        assert X.shape[0] == 0
         assert y.shape == (0,)
 
-    def test_column_order(self):
-        """Columns are ordered: [time_spent, keystrokes, backspaces, focus_count]."""
-        events = [self._make_event("s1", time_spent=10, keystrokes=20,
-                                   backspaces=3, focus_count=7)]
-        X, _ = engineer_features(events)
+    def test_phase_feature_is_derived(self):
+        from pipeline import features as feature_module
 
-        assert X[0, 0] == 10  # time_spent
-        assert X[0, 1] == 20  # keystrokes
-        assert X[0, 2] == 3   # backspaces
-        assert X[0, 3] == 7   # focus_count
+        events = [
+            self._make_interaction_event("s1", phase="pre_form"),
+            self._make_outcome_event("s1", "completion"),
+        ]
+        X, _ = engineer_features(events)
+        idx = feature_module.FEATURE_NAMES.index("phase_code")
+        assert X[0, idx] == 0
 
 
 # ---------------------------------------------------------------------------

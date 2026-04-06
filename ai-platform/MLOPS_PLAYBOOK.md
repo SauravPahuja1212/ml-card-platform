@@ -12,8 +12,9 @@ Yes, retraining is required for production quality after recent capability chang
 
 Current state:
 
-- Drop-off model training exists (`training/synthetic_train.py`, `training/continuous_retrain.py`)
-- Card-fit and quality guidance currently rely on deterministic/heuristic logic in gateway (`preAcquisitionService.js`)
+- Policy retraining from real decision outcomes exists (`training/train_policy_from_decisions.py`)
+- Continuous retraining and gated promotion exists (`training/continuous_retrain.py`)
+- Heuristic capability logic remains as fallback path when policy is unavailable
 
 Implication:
 
@@ -147,7 +148,8 @@ Primary: card chosen + downstream quality.
 3. Bi-weekly:
    - card-fit ranking retraining candidate
 4. Threshold-triggered:
-   - retrain when new labeled events exceed threshold (use `continuous_retrain.py` pattern)
+   - retrain when labeled outcomes exceed threshold (`continuous_retrain.py`)
+   - promote only if quality gates pass
 
 ### Minimum data thresholds (per market)
 
@@ -165,12 +167,12 @@ Promote candidate only if all critical gates pass.
 - calibration delta (ECE): no worse than champion
 - no market-segment degradation > `5pp` on weighted funnel quality
 
-### Abandonment
+### Policy reward model (current runtime)
 
-- AUC: `>= champion`
-- PR-AUC: `>= champion`
-- calibration slope/intercept within accepted range
-- intervention rate within configured policy bounds
+- MAE: `<= configured max`
+- R2: `>= configured minimum`
+- segment MAE gap: `<= configured max`
+- candidate must not regress champion beyond configured guard-bands
 
 ### Quality guidance
 
@@ -232,8 +234,8 @@ Rollback:
 
 ## 12) Existing Scripts You Can Use Today
 
-- `training/synthetic_train.py` (binary drop-off synthetic model)
-- `training/continuous_retrain.py` (threshold-based retrain + optional reload trigger)
-- `ai-service/create_seed_model.py` (seed action model for demos)
+- `training/train_policy_from_decisions.py` (real outcome supervised policy training)
+- `training/continuous_retrain.py` (threshold-based retrain + quality-gated promotion + optional reload)
+- `ai-service/create_seed_model.py` (seed action model for bootstrap/demo only)
 
-Use these as base patterns for card-fit and quality-guidance training jobs.
+Use these as base patterns for card-fit and quality-guidance dedicated training jobs.

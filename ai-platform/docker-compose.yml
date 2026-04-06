@@ -29,6 +29,8 @@ services:
     restart: unless-stopped
     networks:
       - internal
+    volumes:
+      - ./models:/models
     env_file:
       - ./configs/local.env
     depends_on:

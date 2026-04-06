@@ -27,28 +27,44 @@ import pytest
 def _make_events(journey="checkout", n=4):
     """Return a list of minimal event dicts for the given journey.
 
-    Ensures both label classes (0 and 1) are present so LogisticRegression
-    can train without raising a single-class error.
-    Even-indexed sessions are 'engaged' (keystrokes > 100, backspaces < 30),
-    odd-indexed sessions are 'not engaged' (keystrokes <= 100).
+    Ensures both outcome classes (completion=0 and drop_off=1) are present so
+    LogisticRegression can train without raising a single-class error.
+    Even-indexed sessions complete; odd-indexed sessions drop off.
     """
     events = []
     for i in range(n):
-        if i % 2 == 0:
-            # engaged: keystrokes > 100, backspaces < 30 → label 1
-            keystrokes, backspaces = 150 + i * 10, 5
-        else:
-            # not engaged: keystrokes <= 100 → label 0
-            keystrokes, backspaces = 80 + i, 5
+        if i % 2 == 0:  # completion session
+            keystrokes, backspaces, event_type = 110 + i * 5, 4, "completion"
+        else:  # drop-off session
+            keystrokes, backspaces, event_type = 35 + i, 12, "drop_off"
+
+        session_id = f"s{i}"
         events.append({
-            "sessionId": f"s{i}",
+            "sessionId": session_id,
             "journey": journey,
+            "eventType": "field_change",
             "payload": {
-                "time_spent": 30 + i * 10,
-                "keystrokes": keystrokes,
-                "backspaces": backspaces,
-                "focus_count": 2,
+                "field": "annualIncome",
+                "features": {
+                    "time_spent": 30 + i * 10,
+                    "keystrokes": keystrokes,
+                    "backspaces": backspaces,
+                    "focus_count": 2,
+                    "errors": 1 if i % 2 else 0,
+                    "step_index": 2,
+                    "progress_ratio": 0.4,
+                    "session_age_ms": 3000 + i * 100,
+                    "fields_touched": 3,
+                    "consecutive_valid_inputs": max(1, keystrokes - backspaces),
+                    "phase": "in_form",
+                },
             },
+        })
+        events.append({
+            "sessionId": session_id,
+            "journey": journey,
+            "eventType": event_type,
+            "payload": {"completed": event_type == "completion"},
         })
     return events
 

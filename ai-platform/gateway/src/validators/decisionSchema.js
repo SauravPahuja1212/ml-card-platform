@@ -26,6 +26,7 @@ const schema = {
         progress_ratio: { type: 'number' },
         session_age_ms: { type: 'number' },
         fields_touched: { type: 'number' },
+        consecutive_valid_inputs: { type: 'number' },
         interventions_shown: { type: 'number' },
         ms_since_last_intervention: { type: 'number' },
       },

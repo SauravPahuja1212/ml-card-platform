@@ -18,6 +18,7 @@ interface AIJourneyAdapterContextValue {
   cardFitEnabled: boolean
   abandonmentEnabled: boolean
   qualityGuidanceEnabled: boolean
+  cardFitDecision: import('ai-sdk').DecisionResponse | null
   cardRecommendations: Array<{ cardId: string; name: string; score: number; reasons: string[] }>
   inFormDecision: import('ai-sdk').DecisionResponse | null
   dismissInFormDecision: () => void
@@ -51,7 +52,7 @@ function mergeConfig(base: JourneyAdapterConfig, override?: Partial<JourneyAdapt
 
 export function AIJourneyAdapterProvider({ children }: { children: React.ReactNode }) {
   const { market } = useAppContext()
-  const { screen, currentStep, fieldMetrics } = useJourneyContext()
+  const { screen, currentStep, fieldMetrics, formData } = useJourneyContext()
 
   const rawConfig = aiConfig as AppAIConfig
   const baseConfig: JourneyAdapterConfig = {
@@ -81,6 +82,11 @@ export function AIJourneyAdapterProvider({ children }: { children: React.ReactNo
           : screen === 'journey'
             ? 'journey'
             : 'confirmation',
+      extraContext: {
+        reward_preference: formData.employment.rewardPreference || undefined,
+        employment_type: formData.employment.employmentType || undefined,
+        residency_status: formData.identity.residencyStatus || undefined,
+      },
     },
   })
 
@@ -89,6 +95,7 @@ export function AIJourneyAdapterProvider({ children }: { children: React.ReactNo
     cardFitEnabled: adapter.cardFitEnabled,
     abandonmentEnabled: adapter.abandonmentEnabled,
     qualityGuidanceEnabled: adapter.qualityGuidanceEnabled,
+    cardFitDecision: adapter.state.cardFitDecision,
     cardRecommendations: adapter.state.cardRecommendations,
     inFormDecision: adapter.state.inFormDecision,
     dismissInFormDecision: adapter.dismissInFormDecision,

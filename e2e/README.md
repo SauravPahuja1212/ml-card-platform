@@ -37,7 +37,15 @@ cd ai-platform
 docker compose up --build
 ```
 
-Tests in `ai-adaptation.spec.ts` mock the gateway by default — they work without a live backend.
+Playwright `global-setup.ts` can also prepare trained local ML artifacts automatically:
+
+```bash
+# default behavior (prepare seeded data + retrained model)
+npm test
+
+# skip ML prep when debugging non-ML tests
+E2E_PREP_ML=0 npm test
+```
 
 ## Test Structure
 
@@ -52,7 +60,8 @@ tests/
   validation.spec.ts        # Form validation errors
   navigation.spec.ts        # Back navigation + progress bar
   demo-mode.spec.ts         # Demo Mode toggle + scenario simulator
-  ai-adaptation.spec.ts     # AI decision UI responses (mocked)
+  ai-adaptation.spec.ts     # Mixed live backend + mocked deterministic UI checks
+  ai-real-behavior.spec.ts  # Live trained-model behavior checks (no decision mocking)
   session-management.spec.ts # Session ID + tenantId correctness
 ```
 

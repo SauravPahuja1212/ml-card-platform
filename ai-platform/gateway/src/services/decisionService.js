@@ -170,6 +170,17 @@ async function updateOutcome(sessionId, outcome, payload) {
         },
       }
     )
+
+    // Action effectiveness log for future ML-first policy training datasets.
+    console.info(JSON.stringify({
+      event: 'analytics_action_outcome',
+      sessionId,
+      action: doc?.response?.action || 'NO_ACTION',
+      result: outcome,
+      reward: observed.reward,
+      completion: observed.completion,
+      timestamp: now.toISOString(),
+    }))
   }
 
   // Emit analytics event for outcome received (Req 13.2)

@@ -23,15 +23,24 @@ const DEFAULT_FIELD_SECTION_MAP: Record<string, string> = {
   lastName: 'personal',
   email: 'personal',
   phone: 'personal',
+  dateOfBirth: 'personal',
+  postcode: 'personal',
   employerName: 'employment',
   annualIncome: 'employment',
+  employmentType: 'employment',
+  yearsAtEmployer: 'employment',
+  rewardPreference: 'employment',
   identityNumber: 'identity',
+  addressLine1: 'identity',
+  city: 'identity',
+  residencyStatus: 'identity',
 };
 
 const DEFAULT_SCOPE_FIELD_ALIASES: Record<string, string[]> = {
   annualIncome: ['income', 'annual_income'],
   employerName: ['employer', 'employer_name'],
   identityNumber: ['identity', 'identity_number', 'ssn', 'niNumber', 'pan'],
+  rewardPreference: ['reward_preference', 'preferred_rewards', 'intent'],
 };
 
 const DEFAULT_DEBOUNCE_MS = 300;
@@ -418,11 +427,27 @@ export function useAIField(
   const trackEvent = useCallback(
     (eventType: string, extra?: Record<string, unknown>) => {
       if (!client || !enabled) return;
+      const timeToComplete =
+        typeof extra?.time_to_complete === 'number'
+          ? extra.time_to_complete
+          : (typeof extra?.timeToComplete === 'number' ? extra.timeToComplete : undefined);
+      const canonicalPayload: Record<string, unknown> = {
+        field: fieldId,
+        timestamp: new Date().toISOString(),
+        features: {
+          ...metricsRef.current,
+        },
+        action_shown: typeof extra?.action_shown === 'string' ? extra.action_shown : null,
+        action_dismissed: Boolean(extra?.action_dismissed ?? false),
+        action_accepted: Boolean(extra?.action_accepted ?? false),
+        completed: Boolean(extra?.completed ?? false),
+        ...(typeof timeToComplete === 'number' ? { time_to_complete: Math.max(0, timeToComplete) } : {}),
+      };
       void client.trackEvent({
         journey,
         sessionId,
         eventType,
-        payload: { fieldId, ...metricsRef.current, ...extra } as Record<string, unknown>,
+        payload: { ...canonicalPayload, ...(extra || {}) },
       }).catch(() => undefined);
     },
     [client, enabled, journey, sessionId, fieldId]

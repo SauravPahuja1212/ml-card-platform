@@ -73,6 +73,16 @@ describe('POST /events', () => {
     expect(typeof body.requestId).toBe('string');
     expect(body.requestId.length).toBeGreaterThan(0);
 
+    const db = mongoClient.db('ai-platform-test');
+    const stored = await db.collection('events').findOne({ eventId: body.eventId });
+    expect(stored).not.toBeNull();
+    expect(stored.interaction).toBeDefined();
+    expect(stored.interaction.session_id).toBe(VALID_PAYLOAD.sessionId);
+    expect(stored.interaction.features.time_spent).toBe(0);
+    expect(stored.interaction.features.keystrokes).toBe(0);
+    expect(stored.labels).toBeDefined();
+    expect(stored.labels.completion).toBe(0);
+
     await app.close();
     await closeDb();
   });

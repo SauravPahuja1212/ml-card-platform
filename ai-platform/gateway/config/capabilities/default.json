@@ -3,8 +3,14 @@
   "priority_order": ["CARD_FIT", "ABANDONMENT", "QUALITY_GUIDANCE"],
   "ml_first_policy": {
     "enabled": false,
+    "killSwitch": false,
     "mode": "hybrid",
     "hybridTrafficPercent": 20,
+    "rollout": {
+      "percent": 0,
+      "byMarket": {},
+      "byTenant": {}
+    },
     "epsilon": 0.2,
     "rewardWeights": {
       "completion": 0.35,
@@ -18,7 +24,36 @@
       "SHOW_NUDGE": 0.05,
       "SHOW_CARD_FIT": 0.01,
       "NONE": 0
+    },
+    "interventionEligibility": {
+      "global": {
+        "minSessionAgeMs": 4000,
+        "minKeystrokes": 1,
+        "minFieldsTouched": 1
+      },
+      "byAction": {
+        "SHOW_TOOLTIP": {
+          "minSessionAgeMs": 5000,
+          "minKeystrokes": 2
+        },
+        "MARK_OPTIONAL": {
+          "minSessionAgeMs": 12000,
+          "minProgressRatio": 0.2,
+          "minStepIndex": 2,
+          "minFieldsTouched": 2
+        },
+        "SHOW_NUDGE": {
+          "minSessionAgeMs": 20000,
+          "minProgressRatio": 0.45,
+          "minStepIndex": 3,
+          "minFieldsTouched": 3,
+          "minKeystrokes": 2
+        }
+      }
     }
+  },
+  "rule_engine": {
+    "guardrailOnly": true
   },
   "attention_budget": {
     "maxInterventionsPerSession": 3,
@@ -116,10 +151,10 @@
         "minFieldsTouched": 3
       },
       "nudge": {
-        "minSessionAgeMs": 8000,
-        "minProgressRatio": 0.2,
+        "minSessionAgeMs": 18000,
+        "minProgressRatio": 0.45,
         "minStepIndex": 2,
-        "minFieldsTouched": 1
+        "minFieldsTouched": 3
       }
     },
     "messages": {

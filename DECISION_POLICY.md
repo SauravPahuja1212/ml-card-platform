@@ -8,7 +8,8 @@ The platform chooses one best action for the current context, but only after saf
 
 - Rule-based only: fixed thresholds decide everything
 - ML-first: model predicts expected reward per action, then guardrails filter unsafe options
-- Current state: hybrid rollout (`ml_first_policy`) with fallback to rules when model is unavailable or not selected in traffic split
+- Current state: hybrid rollout (`ml_first_policy`) with deterministic rollout controls (`percent/byMarket/byTenant`) and kill switch support
+- Rules are guardrails by default (`rule_engine.guardrailOnly=true`) and are not the primary action chooser
 
 ## Action scoring logic
 
@@ -37,6 +38,7 @@ The policy model is scored for each candidate action:
 
 - Scope safety: action must be valid for `FIELD|SECTION|PAGE|GLOBAL`
 - Phase safety: pre-form cannot trigger in-form-only actions
+- Eligibility safety: interventions require minimum session maturity and interaction depth
 - Attention budget: max interventions/session
 - Cooldown: min delay between interventions
 - Protected-feature exclusion at gateway boundary
@@ -53,7 +55,7 @@ Epsilon-greedy routing:
 If model/policy cannot provide valid score:
 
 1. Use deterministic capability logic
-2. Use rules and safe default actions
+2. Use rules only as safety guardrails
 3. Preserve no-op when uncertain
 
 ## Why this matters

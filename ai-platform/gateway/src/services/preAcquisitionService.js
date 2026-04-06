@@ -177,6 +177,33 @@ function buildReasons(bucket, capabilitiesConfig) {
   return DEFAULT_CAPABILITIES.card_fit.bucketReasons[bucket] || DEFAULT_CAPABILITIES.card_fit.bucketReasons.premium;
 }
 
+function collectCardFitEvidenceSignals(context = {}) {
+  const signals = [];
+  const mapping = [
+    ['reward_preference', context.reward_preference],
+    ['preferred_rewards', context.preferred_rewards],
+    ['intent', context.intent],
+    ['travel_frequency', context.travel_frequency],
+    ['spend_priority', context.spend_priority],
+  ];
+  for (const [name, value] of mapping) {
+    if (value === undefined || value === null) continue;
+    if (typeof value === 'string' && value.trim().length === 0) continue;
+    signals.push(name);
+  }
+  return Array.from(new Set(signals));
+}
+
+function cardFitMessageForLevel(level) {
+  if (level === 'personalized') {
+    return 'Top card matches for your selected preferences.';
+  }
+  if (level === 'segment') {
+    return 'Popular card options customers like you often choose.';
+  }
+  return 'Compare these card options to find your best fit.';
+}
+
 function toNumber(value, fallback = 0) {
   const n = Number(value);
   return Number.isFinite(n) ? n : fallback;
@@ -208,6 +235,10 @@ function buildCardFitRecommendations({ context, market, sessionId, mlResult, cap
   const bucket = inferIntentBucket({ context, sessionId, capabilitiesConfig });
   const cardsByBucket = cardCatalogForMarket(market, capabilitiesConfig);
   const cards = cardsByBucket[bucket] || cardsByBucket.premium || [];
+  const evidenceSignals = collectCardFitEvidenceSignals(context || {});
+  const personalizationLevel = evidenceSignals.length > 0
+    ? 'personalized'
+    : (sessionId ? 'segment' : 'generic');
 
   const confidenceConfig = {
     ...DEFAULT_CAPABILITIES.card_fit.confidence,
@@ -220,6 +251,9 @@ function buildCardFitRecommendations({ context, market, sessionId, mlResult, cap
   const reasons = buildReasons(bucket, capabilitiesConfig);
   return {
     confidence: Math.max(confidenceConfig.min, Math.min(confidenceConfig.max, baseConfidence)),
+    personalizationLevel,
+    evidenceSignals,
+    message: cardFitMessageForLevel(personalizationLevel),
     recommendations: cards.map((card, index) => ({
       ...card,
       score: Math.max(0.5, Math.min(0.99, baseConfidence - index * confidenceConfig.deltaPerRank)),
@@ -266,6 +300,10 @@ function evaluateAbandonment(context, capabilitiesConfig) {
   ));
 
   const progressRatio = toNumber(context?.progress_ratio);
+  const stepIndex = toNumber(context?.step_index, 1);
+  const sessionAgeMs = toNumber(context?.session_age_ms);
+  const fieldsTouched = toNumber(context?.fields_touched);
+  const keystrokesSeen = toNumber(context?.keystrokes);
   const stage = deriveJourneyStage(progressRatio);
   const saveResumeEligible = meetsPolicy(context, policy.save_resume);
   const nudgeEligible = meetsPolicy(context, policy.nudge);
@@ -286,6 +324,16 @@ function evaluateAbandonment(context, capabilitiesConfig) {
       message: '',
       confidence: Math.max(0.5, 1 - score),
       metadata: { riskScore: score, stage, policy: 'blocked_cooldown' },
+    };
+  }
+
+  // Do not show abandonment interventions in the first moments of the journey.
+  if (stepIndex <= 1 || sessionAgeMs < 12000 || fieldsTouched < 2 || keystrokesSeen < 2) {
+    return {
+      action: 'NO_ACTION',
+      message: '',
+      confidence: Math.max(0.5, 1 - score),
+      metadata: { riskScore: score, stage, policy: 'early_stage_suppression' },
     };
   }
 

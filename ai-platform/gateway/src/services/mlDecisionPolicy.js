@@ -10,9 +10,17 @@ const INTERVENTION_ACTIONS = new Set(['SHOW_TOOLTIP', 'MARK_OPTIONAL', 'SHOW_NUD
 
 const DEFAULT_POLICY_CONFIG = {
   enabled: false,
-  mode: 'hybrid', // hybrid | ml_first | rules_first
+  killSwitch: false,
+  mode: 'ml_first', // hybrid | ml_first | rules_first
   hybridTrafficPercent: 20,
+  rollout: {
+    percent: 100,
+    byMarket: {},
+    byTenant: {},
+  },
   epsilon: 0.2,
+  minActionConfidence: 0.7,
+  minActionConfidenceByAction: {},
   rewardWeights: {
     completion: 0.35,
     approval_proxy: 0.2,
@@ -32,6 +40,32 @@ const DEFAULT_POLICY_CONFIG = {
     SHOW_NUDGE: 'You are close to completion. Keep going for a faster decision.',
     SHOW_CARD_FIT: 'Top matches selected for your needs. Compare and continue with confidence.',
     NONE: '',
+  },
+  interventionEligibility: {
+    global: {
+      minSessionAgeMs: 4000,
+      minKeystrokes: 1,
+      minFieldsTouched: 1,
+    },
+    byAction: {
+      SHOW_TOOLTIP: {
+        minSessionAgeMs: 5000,
+        minKeystrokes: 2,
+      },
+      MARK_OPTIONAL: {
+        minSessionAgeMs: 12000,
+        minProgressRatio: 0.2,
+        minStepIndex: 2,
+        minFieldsTouched: 2,
+      },
+      SHOW_NUDGE: {
+        minSessionAgeMs: 20000,
+        minProgressRatio: 0.45,
+        minStepIndex: 3,
+        minFieldsTouched: 3,
+        minKeystrokes: 2,
+      },
+    },
   },
 }
 
@@ -56,12 +90,31 @@ function toNumber(value, fallback = 0) {
 
 function resolvePolicyConfig(capabilitiesConfig) {
   const configured = capabilitiesConfig?.ml_first_policy || {}
+  const rollout = configured.rollout || {}
+  const configuredEligibility = configured.interventionEligibility || {}
+  const configuredEligibilityByAction = configuredEligibility.byAction || {}
   return {
     ...DEFAULT_POLICY_CONFIG,
     ...configured,
+    rollout: {
+      ...DEFAULT_POLICY_CONFIG.rollout,
+      ...rollout,
+      byMarket: {
+        ...DEFAULT_POLICY_CONFIG.rollout.byMarket,
+        ...(rollout.byMarket || {}),
+      },
+      byTenant: {
+        ...DEFAULT_POLICY_CONFIG.rollout.byTenant,
+        ...(rollout.byTenant || {}),
+      },
+    },
     rewardWeights: {
       ...DEFAULT_POLICY_CONFIG.rewardWeights,
       ...(configured.rewardWeights || {}),
+    },
+    minActionConfidenceByAction: {
+      ...DEFAULT_POLICY_CONFIG.minActionConfidenceByAction,
+      ...(configured.minActionConfidenceByAction || {}),
     },
     uxPenaltyByAction: {
       ...DEFAULT_POLICY_CONFIG.uxPenaltyByAction,
@@ -71,7 +124,26 @@ function resolvePolicyConfig(capabilitiesConfig) {
       ...DEFAULT_POLICY_CONFIG.policyMessages,
       ...(configured.policyMessages || {}),
     },
+    interventionEligibility: {
+      ...DEFAULT_POLICY_CONFIG.interventionEligibility,
+      ...configuredEligibility,
+      global: {
+        ...DEFAULT_POLICY_CONFIG.interventionEligibility.global,
+        ...(configuredEligibility.global || {}),
+      },
+      byAction: {
+        ...DEFAULT_POLICY_CONFIG.interventionEligibility.byAction,
+        ...configuredEligibilityByAction,
+      },
+    },
   }
+}
+
+function confidenceBand(score) {
+  const value = clamp(toNumber(score, 0), 0, 1)
+  if (value >= 0.7) return 'HIGH'
+  if (value >= 0.3) return 'MEDIUM'
+  return 'LOW'
 }
 
 function phaseForPolicy(phase, decisionType) {
@@ -108,6 +180,48 @@ function actionAllowedByPhase(action, phase) {
   return action !== 'SHOW_CARD_FIT'
 }
 
+function marketKey(value) {
+  if (!value) return ''
+  const v = String(value).toUpperCase()
+  if (v.includes('UK') || v.includes('GB')) return 'UK'
+  if (v.includes('IN')) return 'IN'
+  if (v.includes('US') || v.includes('USA')) return 'US'
+  return v
+}
+
+function resolveRolloutPercent(config, tenantId, market) {
+  const rollout = config.rollout || {}
+  let percent = toNumber(rollout.percent, Number.NaN)
+  if (!Number.isFinite(percent)) percent = toNumber(config.hybridTrafficPercent, 100)
+
+  const tenantOverride = rollout.byTenant?.[tenantId]
+  if (Number.isFinite(Number(tenantOverride))) {
+    percent = Number(tenantOverride)
+  }
+
+  const normalizedMarket = marketKey(market)
+  const marketOverride = rollout.byMarket?.[normalizedMarket]
+  if (Number.isFinite(Number(marketOverride))) {
+    percent = Number(marketOverride)
+  }
+  return clamp(percent, 0, 100)
+}
+
+function meetsEligibility(context, policy = {}) {
+  const sessionAgeMs = toNumber(context?.session_age_ms)
+  const progressRatio = toNumber(context?.progress_ratio)
+  const stepIndex = toNumber(context?.step_index, 1)
+  const fieldsTouched = toNumber(context?.fields_touched)
+  const keystrokes = toNumber(context?.keystrokes)
+
+  if (policy.minSessionAgeMs !== undefined && sessionAgeMs < policy.minSessionAgeMs) return false
+  if (policy.minProgressRatio !== undefined && progressRatio < policy.minProgressRatio) return false
+  if (policy.minStepIndex !== undefined && stepIndex < policy.minStepIndex) return false
+  if (policy.minFieldsTouched !== undefined && fieldsTouched < policy.minFieldsTouched) return false
+  if (policy.minKeystrokes !== undefined && keystrokes < policy.minKeystrokes) return false
+  return true
+}
+
 function applyGuardrails({ action, scope, phase, context, capabilitiesConfig }) {
   if (!ACTION_SPACE.includes(action)) {
     return { valid: false, reason: 'unknown_action' }
@@ -120,6 +234,15 @@ function applyGuardrails({ action, scope, phase, context, capabilitiesConfig }) 
   }
 
   if (!INTERVENTION_ACTIONS.has(action)) return { valid: true, reason: null }
+
+  const policyConfig = resolvePolicyConfig(capabilitiesConfig)
+  const eligibilityPolicy = {
+    ...(policyConfig.interventionEligibility?.global || {}),
+    ...(policyConfig.interventionEligibility?.byAction?.[action] || {}),
+  }
+  if (!meetsEligibility(context, eligibilityPolicy)) {
+    return { valid: false, reason: 'eligibility' }
+  }
 
   const budget = {
     maxInterventionsPerSession: 3,
@@ -143,13 +266,15 @@ function normalizePolicyAction(action) {
   return action
 }
 
-function shouldUsePolicy({ config, sessionId, requestId }) {
+function shouldUsePolicy({ config, sessionId, requestId, tenantId, market }) {
   if (!config.enabled) return false
+  if (config.killSwitch) return false
   if (config.mode === 'rules_first') return false
-  if (config.mode === 'ml_first') return true
 
-  const pct = clamp(toNumber(config.hybridTrafficPercent, 20), 0, 100)
-  const bucket = hashString(`${sessionId || ''}:${requestId || ''}`) % 100
+  const pct = config.mode === 'hybrid'
+    ? clamp(toNumber(config.hybridTrafficPercent, 20), 0, 100)
+    : resolveRolloutPercent(config, tenantId, market)
+  const bucket = hashString(`${sessionId || requestId || ''}:ml-policy`) % 100
   return bucket < pct
 }
 
@@ -177,6 +302,7 @@ async function scoreActions(params, deps) {
   const policyConfig = resolvePolicyConfig(capabilitiesConfig)
   const actions = allowedActionsForRequest({ phase, decisionType })
   const policyPhase = phaseForPolicy(phase, decisionType)
+  const defaultMinActionConfidence = clamp(toNumber(policyConfig.minActionConfidence, 0.7), 0, 1)
 
   const scored = await Promise.all(actions.map(async (action) => {
     const response = await aiClient.predict(requestId, {
@@ -205,6 +331,18 @@ async function scoreActions(params, deps) {
       }
     }
 
+    const confidence = typeof response.confidence === 'number'
+      ? clamp(response.confidence, 0, 1)
+      : clamp(response.expected_reward, 0, 1)
+    const minConfidence = action === 'NONE'
+      ? 0
+      : clamp(
+        toNumber(policyConfig.minActionConfidenceByAction?.[action], defaultMinActionConfidence),
+        0,
+        1
+      )
+    const belowConfidenceThreshold = confidence < minConfidence
+
     const guardrail = applyGuardrails({
       action,
       scope: params.scope,
@@ -216,14 +354,13 @@ async function scoreActions(params, deps) {
       action,
       normalizedAction: normalizePolicyAction(action),
       expectedReward: response.expected_reward,
-      confidence: typeof response.confidence === 'number'
-        ? clamp(response.confidence, 0, 1)
-        : clamp(response.expected_reward, 0, 1),
+      confidence,
+      confidenceBand: confidenceBand(confidence),
       modelVersion: response.model_version || 'policy-v1',
       topFactors: Array.isArray(response.top_factors) ? response.top_factors : [],
       shadow: response.shadow || null,
-      valid: guardrail.valid,
-      blockedBy: guardrail.reason,
+      valid: guardrail.valid && !belowConfidenceThreshold,
+      blockedBy: belowConfidenceThreshold ? 'low_confidence' : guardrail.reason,
       rawResponse: response,
     }
   }))
@@ -233,7 +370,13 @@ async function scoreActions(params, deps) {
 
 async function decideWithPolicy(params, deps) {
   const config = resolvePolicyConfig(params.capabilitiesConfig)
-  if (!shouldUsePolicy({ config, sessionId: params.sessionId, requestId: params.requestId })) {
+  if (!shouldUsePolicy({
+    config,
+    sessionId: params.sessionId,
+    requestId: params.requestId,
+    tenantId: params.tenantId,
+    market: params.market || params.context?.market,
+  })) {
     return { applied: false, reason: 'policy_disabled_or_outside_hybrid_rollout' }
   }
 
@@ -277,6 +420,7 @@ async function decideWithPolicy(params, deps) {
       rawAction: s.action,
       expectedReward: s.expectedReward,
       confidence: s.confidence,
+      confidenceBand: s.confidenceBand,
       valid: s.valid,
       blockedBy: s.blockedBy || null,
       modelVersion: s.modelVersion,

@@ -27,12 +27,20 @@ function buildFeatures(context, fraudSignals, scope) {
   const featureNames = [...built.featureNames]
   const features = [...built.features]
   const featureMap = { ...built.featureMap }
+  const rawFeatures = { ...(built.rawFeatures || {}) }
+  const derivedFeatures = { ...(built.derivedFeatures || {}) }
+  const validation = {
+    valid: built.validation?.valid !== false,
+    errors: Array.isArray(built.validation?.errors) ? [...built.validation.errors] : [],
+    warnings: Array.isArray(built.validation?.warnings) ? [...built.validation.warnings] : [],
+  }
 
   if (fraudSignals) {
     Object.entries(fraudSignals).forEach(([k, v]) => {
       featureNames.push(k)
       features.push(Number(v) || 0)
       featureMap[k] = Number(v) || 0
+      derivedFeatures[k] = Number(v) || 0
     })
   }
 
@@ -41,6 +49,9 @@ function buildFeatures(context, fraudSignals, scope) {
     featureNames,
     featureVersion: built.featureVersion,
     featureMap,
+    rawFeatures,
+    derivedFeatures,
+    validation,
   }
 }
 

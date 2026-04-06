@@ -15,6 +15,9 @@ export function IdentityDetailsStep() {
   const fieldPlaceholder = market?.identityFieldPlaceholder ?? 'Enter your identity number'
 
   const identityTracker = useFieldTracker('identityNumber')
+  const addressTracker = useFieldTracker('addressLine1')
+  const cityTracker = useFieldTracker('city')
+  const residencyTracker = useFieldTracker('residencyStatus')
 
   function isHighlighted() {
     return demoMode && adaptation?.triggerFieldId === 'identityNumber'
@@ -74,6 +77,60 @@ export function IdentityDetailsStep() {
           helpText={getHelpText()}
           placeholder={fieldPlaceholder}
         />
+
+        <FormField
+          id="addressLine1"
+          label="Address Line 1"
+          optional
+          value={identity.addressLine1}
+          onChange={(v) => {
+            dispatch({ type: 'UPDATE_FIELD', step: 'identity', field: 'addressLine1', value: v })
+            addressTracker.handlers.onChange(v)
+          }}
+          onFocus={() => { addressTracker.handlers.onFocus() }}
+          onBlur={() => { addressTracker.handlers.onBlur() }}
+          onKeyDown={(e) => addressTracker.handlers.onKeyDown(e)}
+          placeholder="Enter your address"
+        />
+
+        <FormField
+          id="city"
+          label="City"
+          optional
+          value={identity.city}
+          onChange={(v) => {
+            dispatch({ type: 'UPDATE_FIELD', step: 'identity', field: 'city', value: v })
+            cityTracker.handlers.onChange(v)
+          }}
+          onFocus={() => { cityTracker.handlers.onFocus() }}
+          onBlur={() => { cityTracker.handlers.onBlur() }}
+          onKeyDown={(e) => cityTracker.handlers.onKeyDown(e)}
+          placeholder="Enter your city"
+        />
+
+        <div className="flex flex-col gap-1">
+          <label htmlFor="residencyStatus" className="text-sm font-medium text-gray-700">
+            Residency Status <span className="ml-1 text-xs font-normal text-gray-400">(Optional)</span>
+          </label>
+          <select
+            id="residencyStatus"
+            value={identity.residencyStatus}
+            onChange={(e) => {
+              const value = e.target.value
+              dispatch({ type: 'UPDATE_FIELD', step: 'identity', field: 'residencyStatus', value })
+              residencyTracker.handlers.onChange(value)
+            }}
+            onFocus={() => residencyTracker.handlers.onFocus()}
+            onBlur={() => residencyTracker.handlers.onBlur()}
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition-all duration-150 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Select status</option>
+            <option value="citizen">Citizen</option>
+            <option value="permanent_resident">Permanent resident</option>
+            <option value="work_visa">Work visa</option>
+            <option value="student_visa">Student visa</option>
+          </select>
+        </div>
       </div>
 
       <div className="flex justify-between pt-2">

@@ -72,6 +72,20 @@ def main(argv=None):
         print(f"[train] Error engineering features: {exc}", file=sys.stderr)
         sys.exit(1)
 
+    if len(y) == 0:
+        print(
+            f"[train] Warning: no sessions with observed completion/drop_off outcomes for journey '{journey}'.",
+            file=sys.stderr,
+        )
+        sys.exit(0)
+
+    if len(set(y.tolist())) < 2:
+        print(
+            f"[train] Warning: labeled outcomes contain a single class for journey '{journey}'. Need both completion and drop_off.",
+            file=sys.stderr,
+        )
+        sys.exit(0)
+
     # Step 4: Train model
     try:
         model, metrics = train(X, y, model_type=model_type)

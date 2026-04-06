@@ -51,6 +51,22 @@ npm run dev
 
 3. Open `http://localhost:5173`.
 
+## One-command local ML refresh
+
+From repo root:
+
+```bash
+make seed-local
+make train-local
+make reload-models
+```
+
+Single chained command:
+
+```bash
+make prep-demo
+```
+
 ## Test commands
 
 ```bash

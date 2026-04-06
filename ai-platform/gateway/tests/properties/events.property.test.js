@@ -96,6 +96,10 @@ describe('Property 1: Event Ingestion Round-Trip', () => {
           expect(stored.sessionId).toBe(eventPayload.sessionId);
           expect(stored.eventType).toBe(eventPayload.eventType);
           expect(stored.payload).toEqual(eventPayload.payload);
+          expect(stored.interaction).toBeDefined();
+          expect(stored.interaction.session_id).toBe(eventPayload.sessionId);
+          expect(stored.interaction.features).toBeDefined();
+          expect(typeof stored.interaction.features.time_spent).toBe('number');
           expect(stored.timestamp).toBeInstanceOf(Date);
           expect(stored.requestId).toBe(body.requestId);
         }),
