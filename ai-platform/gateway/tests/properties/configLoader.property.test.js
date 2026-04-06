@@ -1,6 +1,5 @@
 'use strict'
 
-// Feature: ai-decisioning-platform-v2
 // Property 10: Multi-tenant config isolation — Validates: Requirements 7.4
 
 const { describe, test, expect } = require('@jest/globals')

@@ -1,7 +1,6 @@
 """
 trainer.py — Model training for the training pipeline.
 
-Requirements: 6.5, 6.6
 """
 from typing import Any, Callable, Dict, Tuple
 

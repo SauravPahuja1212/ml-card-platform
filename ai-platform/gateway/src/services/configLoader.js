@@ -1,6 +1,5 @@
 'use strict'
 
-// Feature: ai-decisioning-platform-v2
 // Validates: Requirements 1.2, 1.3, 7.1, 7.2, 7.3, 7.4
 
 const path = require('path')

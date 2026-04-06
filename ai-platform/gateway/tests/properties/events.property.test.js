@@ -1,6 +1,5 @@
 'use strict';
 
-// Feature: ai-decisioning-sidecar-platform, Property 1: Event Ingestion Round-Trip
 // Validates: Requirements 1.2, 1.3, 1.7, 4.4
 
 const { describe, test, expect, beforeAll, afterAll, beforeEach } = require('@jest/globals');

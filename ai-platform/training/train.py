@@ -5,7 +5,6 @@ Usage:
     python train.py --journey smart-form
     python train.py --journey checkout --model-type logistic_regression --model-version 2
 
-Requirements: 6.1, 6.3, 6.4, 6.5
 """
 import argparse
 import json

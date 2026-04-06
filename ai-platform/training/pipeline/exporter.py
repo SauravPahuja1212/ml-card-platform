@@ -1,7 +1,6 @@
 """
 exporter.py — Serialize and export trained model artifacts.
 
-Requirements: 6.3
 """
 import logging
 import os

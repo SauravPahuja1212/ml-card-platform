@@ -1,6 +1,5 @@
 'use strict'
 
-// Feature: ai-decisioning-platform-v2
 // Validates: Requirements 6.4, 6.5, 13.1, 13.2
 
 const { getDb } = require('../db/mongo')

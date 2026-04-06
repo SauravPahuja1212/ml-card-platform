@@ -1,6 +1,5 @@
 'use strict';
 
-// Feature: ai-decisioning-sidecar-platform
 // Validates: Requirements 3.2, 4.2
 
 const Ajv = require('ajv');

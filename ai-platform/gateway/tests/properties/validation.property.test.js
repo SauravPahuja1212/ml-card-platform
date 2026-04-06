@@ -1,6 +1,5 @@
 'use strict';
 
-// Feature: ai-decisioning-sidecar-platform, Property 2: Invalid Payload Rejection with Error Details
 // Validates: Requirements 1.4, 2.5, 3.3, 3.4
 
 const { describe, test, expect, beforeAll, afterAll, beforeEach } = require('@jest/globals');

@@ -1,6 +1,5 @@
 'use strict'
 
-// Feature: ai-decisioning-platform-v2
 // Property 1: Pipeline output completeness invariant — Validates: Requirements 4.4, 4.8, 5.1
 // Property 7: Feature builder precision preservation — Validates: Requirements 4.3
 // Property 8: Structured log completeness — Validates: Requirements 4.7, 11.1

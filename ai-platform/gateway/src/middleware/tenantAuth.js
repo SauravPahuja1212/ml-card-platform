@@ -1,6 +1,5 @@
 'use strict';
 
-// Feature: ai-decisioning-sidecar-platform
 // Validates: Requirements 10.4
 
 const fp = require('fastify-plugin');

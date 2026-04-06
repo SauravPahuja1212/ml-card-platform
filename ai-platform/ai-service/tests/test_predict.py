@@ -1,7 +1,6 @@
 """
 Unit tests for POST /predict and GET /health endpoints.
 
-Requirements: 5.3, 5.4, 5.5, 11.6
 """
 
 import importlib

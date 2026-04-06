@@ -1,6 +1,5 @@
 'use strict'
 
-// Feature: ai-decisioning-platform-v2
 // Validates: Requirements 4.1, 4.2, 4.5, 4.6, 4.7, 11.1, 12.1, 12.4, 12.5
 
 const { buildFeatures } = require('./featureBuilder')

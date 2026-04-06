@@ -1,6 +1,5 @@
 'use strict';
 
-// Feature: ai-decisioning-sidecar-platform
 // Validates: Requirements 2.2, 2.6, 8.8
 
 const config = require('../config');

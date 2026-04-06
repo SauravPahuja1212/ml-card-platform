@@ -1,7 +1,6 @@
 """
 POST /predict router.
 
-Requirements: 5.1, 5.3, 5.4, 5.5, 8.3
 """
 
 import time

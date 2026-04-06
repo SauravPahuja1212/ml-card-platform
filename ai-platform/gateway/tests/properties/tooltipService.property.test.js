@@ -1,6 +1,5 @@
 'use strict'
 
-// Feature: ai-decisioning-platform-v2
 // Property 6: Tooltip resolution completeness — Validates: Requirements 2.2, 2.4, 2.8
 
 const { describe, test, expect } = require('@jest/globals')

@@ -1,6 +1,5 @@
 'use strict'
 
-// Feature: ai-decisioning-platform-v2
 // Property 2: Rule Engine priority selection — Validates: Requirements 1.6
 // Property 3: Rule Config round-trip — Validates: Requirements 1.11
 // Property 4: Condition evaluator correctness — Validates: Requirements 1.4

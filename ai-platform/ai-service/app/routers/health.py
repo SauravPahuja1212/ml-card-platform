@@ -1,7 +1,6 @@
 """
 GET /health router.
 
-Requirements: 11.6
 """
 
 from datetime import datetime, timezone

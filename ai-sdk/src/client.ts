@@ -7,7 +7,7 @@ import {
   DecisionResponse,
 } from './types';
 
-/** Known PII field names that must never be logged or exposed. Requirements: 7.5 */
+/** Known PII field names that must never be logged or exposed.*/
 const PII_FIELDS = new Set(['email', 'name', 'phone', 'ssn', 'dob', 'address']);
 
 function stripPii(obj: Record<string, unknown>): Record<string, unknown> {
@@ -23,8 +23,7 @@ function stripPii(obj: Record<string, unknown>): Record<string, unknown> {
 /**
  * Client for the AI Decisioning Sidecar Platform.
  * Automatically injects tenantId and auth headers into every request.
- * Requirements: 7.1, 7.2, 7.3, 7.5
- */
+ * */
 export class SidecarClient {
   private readonly config: SidecarConfig;
 
@@ -42,8 +41,7 @@ export class SidecarClient {
 
   /**
    * Track a behavioral event. Injects tenantId from config.
-   * Does NOT log or expose PII fields. Requirements: 7.1, 7.3, 7.5
-   */
+   * Does NOT log or expose PII fields.   */
   async trackEvent(payload: EventPayload): Promise<EventResponse> {
     const body = {
       ...stripPii(payload as unknown as Record<string, unknown>),
@@ -60,8 +58,7 @@ export class SidecarClient {
 
   /**
    * Request an AI-driven decision. Injects tenantId from config.
-   * Does NOT log or expose PII fields. Requirements: 7.2, 7.3, 7.5
-   */
+   * Does NOT log or expose PII fields.   */
   async getDecision(payload: DecisionRequest): Promise<DecisionResponse> {
     const body = {
       ...payload,

@@ -1,7 +1,6 @@
 """
 fetch.py — Fetch raw event documents from MongoDB for a given journey.
 
-Requirements: 6.1, 6.4
 """
 from typing import List
 

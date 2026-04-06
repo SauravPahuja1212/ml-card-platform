@@ -8,7 +8,6 @@ Tests:
   - No events → warning + exit 0
   - Pipeline error → exit 1 with stderr message
 
-Requirements: 6.3, 6.4, 6.5
 """
 import json
 import os

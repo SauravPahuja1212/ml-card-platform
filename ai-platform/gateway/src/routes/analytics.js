@@ -1,6 +1,5 @@
 'use strict'
 
-// Feature: ai-decisioning-platform-v2
 // Validates: Requirements 13.3, 13.4, 13.5
 
 const fp = require('fastify-plugin')

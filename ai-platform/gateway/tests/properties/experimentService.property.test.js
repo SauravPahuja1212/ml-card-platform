@@ -1,6 +1,5 @@
 'use strict'
 
-// Feature: ai-decisioning-platform-v2
 // Property 5: Experiment variant determinism and validity — Validates: Requirements 3.1, 3.2
 // Property 9: Experiment distribution convergence — Validates: Requirements 3.8
 

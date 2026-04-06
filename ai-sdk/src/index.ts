@@ -17,8 +17,7 @@ export type {
 
 /**
  * Factory function to create a configured SidecarClient instance.
- * Requirements: 7.1, 7.2, 7.3
- */
+ * */
 export function createClient(config: SidecarConfig): SidecarClient {
   return new SidecarClient(config);
 }

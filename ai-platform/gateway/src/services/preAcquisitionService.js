@@ -1,6 +1,5 @@
 'use strict'
 
-// Feature: ai-pre-acquisition-adapter
 // Implements card-fit, abandonment prevention, and quality guidance heuristics.
 
 const DEFAULT_CAPABILITIES = {

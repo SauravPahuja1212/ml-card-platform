@@ -1,4 +1,4 @@
-/** Configuration for the SidecarClient. Requirements: 7.3 */
+/** Configuration for the SidecarClient.*/
 export interface SidecarConfig {
   baseUrl: string;
   tenantId: string;
@@ -26,7 +26,7 @@ export interface BehavioralMetrics {
   field?: string;
 }
 
-/** Payload sent to POST /events (tenantId is injected by the client). Requirements: 7.1 */
+/** Payload sent to POST /events (tenantId is injected by the client).*/
 export interface EventPayload {
   journey: string;
   sessionId: string;
@@ -94,7 +94,7 @@ export interface DecisionMetadata {
 export type DecisionPhase = 'pre_form' | 'in_form';
 export type DecisionType = 'card_fit' | 'abandonment' | 'quality_guidance' | 'auto';
 
-/** Payload sent to POST /decision (tenantId is injected by the client). Requirements: 7.2 */
+/** Payload sent to POST /decision (tenantId is injected by the client).*/
 export interface DecisionRequest {
   journey: string;
   context: BehavioralMetrics;
@@ -124,8 +124,7 @@ export interface DecisionResponse {
 }
 
 /**
- * Error thrown when the Gateway returns a non-2xx response. Requirements: 7.4
- * Contains the HTTP status code and the parsed response body.
+ * Error thrown when the Gateway returns a non-2xx response. * Contains the HTTP status code and the parsed response body.
  */
 export class SidecarError extends Error {
   status: number;

@@ -1,6 +1,5 @@
 'use strict';
 
-// Feature: ai-decisioning-sidecar-platform, Property 3: Request ID Uniqueness
 // Validates: Requirements 1.6
 
 const { describe, test, expect, beforeAll, afterAll } = require('@jest/globals');

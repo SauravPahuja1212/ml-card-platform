@@ -1,7 +1,6 @@
 """
 Unit tests for app/models/loader.py
 
-Requirements: 5.2, 5.4
 """
 
 import importlib

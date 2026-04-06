@@ -1,6 +1,5 @@
 'use strict';
 
-// Feature: ai-decisioning-sidecar-platform
 // Validates: Requirements 1.2, 1.7, 4.4, 10.1
 
 const { v4: uuidv4 } = require('uuid');
