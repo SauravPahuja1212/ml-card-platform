@@ -1,105 +1,148 @@
-'use strict';
+'use strict'
 
-// Feature: ai-decisioning-sidecar-platform
-// Validates: Requirements 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 8.1, 8.2
+// Feature: ai-decisioning-platform-v2
+// Validates: Requirements 4.1, 4.4, 5.1, 5.2, 5.3, 5.4, 5.6, 7.5, 11.1
 
-const fp = require('fastify-plugin');
-const validateDecision = require('../validators/decisionSchema');
-const aiClient = require('../services/aiClient');
-const { applyOverrides } = require('../rules/overrideEngine');
-const decisionService = require('../services/decisionService');
+const fp = require('fastify-plugin')
+const validateDecision = require('../validators/decisionSchema')
+const aiClient = require('../services/aiClient')
+const decisionService = require('../services/decisionService')
+const configLoader = require('../services/configLoader')
+const { runPipeline } = require('../pipeline/pipelineOrchestrator')
+const { validateScope } = require('../rules/scopeValidator')
+
+const PROTECTED_CONTEXT_FIELDS = new Set([
+  'race',
+  'ethnicity',
+  'gender',
+  'religion',
+  'marital_status',
+  'disability',
+  'sexual_orientation',
+  'age',
+])
+
+function sanitizeContext(context = {}) {
+  const sanitized = { ...context }
+  for (const key of Object.keys(sanitized)) {
+    if (PROTECTED_CONTEXT_FIELDS.has(key)) {
+      delete sanitized[key]
+    }
+  }
+  return sanitized
+}
 
 async function decisionRoutes(fastify) {
   fastify.post('/decision', async (req, reply) => {
-    const startMs = Date.now();
-    const requestId = req.requestId;
-    const body = req.body || {};
+    const startMs = Date.now()
+    const requestId = req.requestId
+    const body = req.body || {}
 
-    // 1. Schema validation — fail fast before any I/O
-    const valid = validateDecision(body);
+    // Schema validation — fail fast before any I/O
+    const valid = validateDecision(body)
     if (!valid) {
-      const latencyMs = Date.now() - startMs;
-      req.log.info({
-        requestId,
-        method: req.method,
-        path: req.url,
-        tenantId: body.tenantId,
-        journey: body.journey,
-        statusCode: 400,
-        latencyMs,
-      }, 'POST /decision validation failed');
-
-      return reply.code(400).send({ errors: validateDecision.errors });
+      return reply.code(400).send({ errors: validateDecision.errors })
     }
 
-    const { tenantId, journey, context, sessionId } = body;
+    const { tenantId, journey, context, sessionId, market, scope, phase, decision_type } = body
+    const enrichedContext = sanitizeContext(context || {})
 
-    // 2. Call AI_Service
-    const prediction = await aiClient.predict(requestId, { tenantId, journey, context });
-
-    if (prediction.error) {
-      const latencyMs = Date.now() - startMs;
-      req.log.error({
-        requestId,
-        method: req.method,
-        path: req.url,
-        tenantId,
-        journey,
-        statusCode: 503,
-        latencyMs,
-        aiError: prediction.message,
-      }, 'POST /decision AI service unavailable');
-
-      return reply.code(503).send({ error: 'AI service unavailable', requestId });
+    if (sessionId) {
+      try {
+        const interventionStats = await decisionService.getInterventionStats(sessionId)
+        enrichedContext.interventions_shown = interventionStats.interventionsShown
+        if (typeof interventionStats.msSinceLastIntervention === 'number') {
+          enrichedContext.ms_since_last_intervention = interventionStats.msSinceLastIntervention
+        }
+      } catch (err) {
+        req.log.error({ requestId, err: err.message }, 'POST /decision intervention stats failed')
+      }
     }
 
-    // 3. Apply rule overrides
-    const finalPrediction = applyOverrides(tenantId, journey, prediction);
-
-    // 4. Persist decision
+    let result
     try {
-      await decisionService.insertDecision({
+      result = await runPipeline(
+        { requestId, tenantId, journey, sessionId, context: enrichedContext, market, scope, phase, decision_type },
+        { aiClient, configLoader }
+      )
+    } catch (err) {
+      if (err.code === 'AI_UNAVAILABLE') {
+        const latencyMs = Date.now() - startMs
+        req.log.error({
+          requestId, tenantId, journey, sessionId,
+          latencyMs, statusCode: 503,
+        }, 'POST /decision AI service unavailable')
+        return reply.code(503).send({ error: 'AI service unavailable', requestId })
+      }
+      throw err
+    }
+
+    const latencyMs = Date.now() - startMs
+
+    // Scope safety at service boundary — never emit an invalid or missing scope.
+    const scopeValidation = validateScope(result.scope || {})
+    if (!scopeValidation.valid) {
+      req.log.error({
         requestId,
         tenantId,
         journey,
         sessionId,
-        context,
-        response: {
-          action: finalPrediction.action,
-          message: finalPrediction.message,
-          confidence: finalPrediction.confidence,
-          model_version: finalPrediction.model_version,
-        },
-      });
-    } catch (err) {
-      req.log.error({ requestId, err: err.message }, 'POST /decision DB persist failed');
-      // Non-fatal: still return the decision to the client
+        errors: scopeValidation.errors,
+      }, 'POST /decision invalid scope in result')
+      return reply.code(500).send({ error: 'Invalid decision scope', requestId })
     }
 
-    const latencyMs = Date.now() - startMs;
-
-    // 5. Emit structured log
     req.log.info({
-      requestId,
-      method: req.method,
-      path: req.url,
-      tenantId,
-      journey,
-      statusCode: 200,
+      requestId, tenantId, journey, sessionId,
       latencyMs,
-      action: finalPrediction.action,
-      confidence: finalPrediction.confidence,
-      model_version: finalPrediction.model_version,
-    }, 'POST /decision success');
+      mlAction: result.mlAction,
+      ruleId: result.rule_id,
+      experimentVariant: result.experiment_variant,
+      finalAction: result.action,
+      phase: phase || null,
+      decisionType: decision_type || null,
+      confidence: result.confidence,
+      statusCode: 200,
+    }, 'POST /decision success')
 
-    // 6. Return decision response
+    // Persist decision log (non-fatal)
+    try {
+      await decisionService.insertDecision({
+        requestId, tenantId, journey, sessionId, context: enrichedContext,
+        request: { phase: phase || null, decision_type: decision_type || null },
+        ml: { action: result.mlAction, confidence: result.confidence, model_version: result.model_version },
+        rule: { ruleId: result.rule_id, matched: !!result.rule_id },
+        experiment: { experimentId: result._meta?.experimentId || null, variant: result.experiment_variant },
+        response: {
+          action: result.action,
+          message: result.message,
+          confidence: result.confidence,
+          rule_id: result.rule_id,
+          experiment_variant: result.experiment_variant,
+          model_version: result.model_version,
+          scope: result.scope,
+          metadata: result.metadata || null,
+          latency_ms: result.latency_ms ?? latencyMs,
+        },
+      })
+    } catch (err) {
+      req.log.error({ requestId, err: err.message }, 'POST /decision DB persist failed')
+    }
+
     return reply.code(200).send({
-      action: finalPrediction.action,
-      message: finalPrediction.message,
-      confidence: finalPrediction.confidence,
-      model_version: finalPrediction.model_version,
-    });
-  });
+      action: result.action,
+      message: result.message,
+      confidence: result.confidence,
+      rule_id: result.rule_id,
+      experiment_variant: result.experiment_variant,
+      model_version: result.model_version,
+      scope: result.scope,
+      metadata: result.metadata || null,
+      latency_ms: result.latency_ms ?? latencyMs,
+      drop_off_risk: result.drop_off_risk ?? null,
+      drop_off_confidence: result.drop_off_confidence ?? null,
+    })
+  })
 }
 
-module.exports = fp(decisionRoutes, { name: 'decisionRoutes' });
+module.exports = fp(decisionRoutes, { name: 'decisionRoutes' })

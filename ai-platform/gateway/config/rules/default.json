@@ -1,0 +1,122 @@
+{
+  "version": "3.0.0",
+  "rules": [
+    {
+      "id": "near-drop-off-income",
+      "priority": 100,
+      "tenantId": "*",
+      "journey": "*",
+      "scope": { "type": "FIELD", "field": "annualIncome", "section": "employment" },
+      "conditions": [
+        { "field": "timeSpent", "operator": "gte", "value": 5000 },
+        { "field": "keystrokes", "operator": "eq", "value": 0 }
+      ],
+      "action": "SHOW_TOOLTIP",
+      "metadata": { "tooltipKey": "income.stalled", "level": "high" }
+    },
+    {
+      "id": "email-error-loop",
+      "priority": 95,
+      "tenantId": "*",
+      "journey": "*",
+      "scope": { "type": "FIELD", "field": "email", "section": "personal" },
+      "conditions": [
+        { "field": "backspaces", "operator": "gte", "value": 5 },
+        { "field": "keystrokes", "operator": "gte", "value": 8 }
+      ],
+      "action": "SHOW_TOOLTIP",
+      "metadata": { "tooltipKey": "email.format.help", "level": "moderate" }
+    },
+    {
+      "id": "error-prone-employment",
+      "priority": 90,
+      "tenantId": "*",
+      "journey": "*",
+      "scope": { "type": "SECTION", "section": "employment" },
+      "conditions": [
+        { "field": "keystrokes", "operator": "gte", "value": 8 },
+        { "field": "backspaces", "operator": "gte", "value": 4 }
+      ],
+      "action": "MARK_OPTIONAL",
+      "metadata": { "tooltipKey": "income.errors", "experimentId": "exp-simplify-form", "level": "moderate" }
+    },
+    {
+      "id": "income-hesitant",
+      "priority": 80,
+      "tenantId": "tenant-uk",
+      "journey": "*",
+      "scope": { "type": "FIELD", "field": "annualIncome", "section": "employment" },
+      "conditions": [
+        { "field": "timeSpent", "operator": "gte", "value": 5000 }
+      ],
+      "action": "SHOW_TOOLTIP",
+      "metadata": { "tooltipKey": "income.hesitant", "experimentId": "exp-tooltip-tone", "level": "mild" }
+    },
+    {
+      "id": "hesitant-income",
+      "priority": 75,
+      "tenantId": "*",
+      "journey": "*",
+      "scope": { "type": "FIELD", "field": "annualIncome", "section": "employment" },
+      "conditions": [
+        { "field": "timeSpent", "operator": "gte", "value": 6000 },
+        { "field": "keystrokes", "operator": "lte", "value": 5 }
+      ],
+      "action": "SHOW_TOOLTIP",
+      "metadata": { "tooltipKey": "income.hesitant", "experimentId": "exp-tooltip-tone", "level": "mild" }
+    },
+    {
+      "id": "near-drop-off-page",
+      "priority": 70,
+      "tenantId": "*",
+      "journey": "*",
+      "scope": { "type": "PAGE", "page": "journey" },
+      "conditions": [
+        { "field": "timeSpent", "operator": "gte", "value": 10000 },
+        { "field": "keystrokes", "operator": "eq", "value": 0 }
+      ],
+      "action": "SHOW_NUDGE",
+      "metadata": { "tooltipKey": "page.nudge.dropoff", "level": "high" }
+    },
+    {
+      "id": "high-intent-fast-track",
+      "priority": 65,
+      "tenantId": "*",
+      "journey": "*",
+      "scope": { "type": "SECTION", "section": "employment" },
+      "conditions": [
+        { "field": "timeSpent", "operator": "lte", "value": 2000 },
+        { "field": "keystrokes", "operator": "gte", "value": 8 },
+        { "field": "backspaces", "operator": "lte", "value": 1 }
+      ],
+      "action": "SHOW_TOOLTIP",
+      "metadata": { "tooltipKey": "high.intent.fast.track", "level": "mild" }
+    },
+    {
+      "id": "premium-income-signal",
+      "priority": 60,
+      "tenantId": "*",
+      "journey": "*",
+      "scope": { "type": "SECTION", "section": "employment" },
+      "conditions": [
+        { "field": "keystrokes", "operator": "gte", "value": 6 },
+        { "field": "backspaces", "operator": "lte", "value": 1 },
+        { "field": "timeSpent", "operator": "lte", "value": 3000 }
+      ],
+      "action": "SHOW_TOOLTIP",
+      "metadata": { "tooltipKey": "premium.card.suggestion", "level": "mild" }
+    },
+    {
+      "id": "low-confidence-fallback",
+      "priority": 10,
+      "tenantId": "*",
+      "journey": "*",
+      "scope": { "type": "GLOBAL" },
+      "conditions": [
+        { "field": "confidence", "operator": "lt", "value": 0.5 }
+      ],
+      "action": "NO_ACTION",
+      "metadata": { "tooltipKey": "generic.help", "level": "mild" }
+    }
+  ]
+}

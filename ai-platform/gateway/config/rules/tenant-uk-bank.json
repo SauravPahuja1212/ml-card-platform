@@ -1,0 +1,65 @@
+{
+  "version": "3.0.0",
+  "rules": [
+    {
+      "id": "income-hesitant",
+      "priority": 80,
+      "tenantId": "tenant-uk",
+      "journey": "*",
+      "scope": {
+        "type": "FIELD",
+        "field": "annualIncome",
+        "section": "employment"
+      },
+      "conditions": [
+        { "field": "timeSpent", "operator": "gte", "value": 5000 }
+      ],
+      "action": "SHOW_TOOLTIP",
+      "metadata": {
+        "tooltipKey": "income.hesitant",
+        "experimentId": "exp-tooltip-tone",
+        "level": "mild"
+      }
+    },
+    {
+      "id": "uk-error-prone",
+      "priority": 90,
+      "tenantId": "tenant-uk",
+      "journey": "*",
+      "scope": {
+        "type": "SECTION",
+        "section": "employment"
+      },
+      "conditions": [
+        { "field": "keystrokes", "operator": "gte", "value": 6 },
+        { "field": "backspaces", "operator": "gte", "value": 3 }
+      ],
+      "action": "MARK_OPTIONAL",
+      "metadata": {
+        "tooltipKey": "income.errors",
+        "experimentId": "exp-simplify-form",
+        "level": "moderate"
+      }
+    },
+    {
+      "id": "uk-near-drop-off",
+      "priority": 100,
+      "tenantId": "tenant-uk",
+      "journey": "*",
+      "scope": {
+        "type": "FIELD",
+        "field": "annualIncome",
+        "section": "employment"
+      },
+      "conditions": [
+        { "field": "timeSpent", "operator": "gte", "value": 4000 },
+        { "field": "keystrokes", "operator": "eq", "value": 0 }
+      ],
+      "action": "SHOW_TOOLTIP",
+      "metadata": {
+        "tooltipKey": "income.stalled",
+        "level": "high"
+      }
+    }
+  ]
+}

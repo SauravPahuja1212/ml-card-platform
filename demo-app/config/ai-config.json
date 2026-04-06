@@ -1,0 +1,71 @@
+{
+  "tenantId": "tenant-us",
+  "journey": "credit-card-application",
+  "features": {
+    "card_fit": { "enabled": false, "experimentId": "exp-card-fit-v1", "modelVersion": "preacq-v1" },
+    "abandonment": { "enabled": false, "experimentId": "exp-abandonment-assist-v1", "modelVersion": "preacq-v1" },
+    "quality_guidance": { "enabled": false, "experimentId": "exp-quality-guidance-v1", "modelVersion": "preacq-v1" }
+  },
+  "requests": {
+    "card_fit": {
+      "fieldId": "journey-card-fit",
+      "phase": "pre_form",
+      "decision_type": "card_fit",
+      "scope": { "type": "PAGE", "page": "market-select" },
+      "triggerStage": "pre_form",
+      "triggerLocation": "market-select",
+      "triggerEvent": "journey_entry"
+    },
+    "abandonment": {
+      "fieldId": "journey-abandonment",
+      "phase": "in_form",
+      "decision_type": "abandonment",
+      "scope": { "type": "PAGE", "page": "journey" },
+      "triggerStage": "in_form",
+      "triggerLocation": "journey"
+    },
+    "quality_guidance": {
+      "fieldId": "journey-quality-guidance",
+      "phase": "in_form",
+      "decision_type": "quality_guidance",
+      "scope": { "type": "PAGE", "page": "journey" },
+      "triggerStage": "in_form",
+      "triggerLocation": "journey"
+    }
+  },
+  "thresholds": {
+    "interactionWindowMs": 8000
+  },
+  "cooldowns": {
+    "hintMs": 8000
+  },
+  "objectiveWeights": {
+    "form_start": 0.35,
+    "completion": 0.35,
+    "approval_proxy": 0.2,
+    "activation_proxy": 0.1
+  },
+  "marketOverrides": {
+    "US": {
+      "features": {
+        "card_fit": { "enabled": true },
+        "abandonment": { "enabled": true },
+        "quality_guidance": { "enabled": true }
+      }
+    },
+    "IN": {
+      "features": {
+        "card_fit": { "enabled": false },
+        "abandonment": { "enabled": false },
+        "quality_guidance": { "enabled": false }
+      }
+    },
+    "UK": {
+      "features": {
+        "card_fit": { "enabled": false },
+        "abandonment": { "enabled": false },
+        "quality_guidance": { "enabled": false }
+      }
+    }
+  }
+}

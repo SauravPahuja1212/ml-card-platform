@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "experiments": [
+    {
+      "experiment": "exp-simplify-form",
+      "variants": ["control", "simplified"],
+      "distribution": [50, 50]
+    },
+    {
+      "experiment": "exp-tooltip-tone",
+      "variants": ["formal", "friendly"],
+      "distribution": [60, 40]
+    },
+    {
+      "experiment": "exp-card-fit-v1",
+      "variants": ["control", "personalized"],
+      "distribution": [30, 70]
+    },
+    {
+      "experiment": "exp-abandonment-assist-v1",
+      "variants": ["control", "assist"],
+      "distribution": [50, 50]
+    },
+    {
+      "experiment": "exp-quality-guidance-v1",
+      "variants": ["control", "hinted"],
+      "distribution": [50, 50]
+    }
+  ]
+}

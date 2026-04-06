@@ -1,0 +1,21 @@
+{
+  "feature_version": "fb_v1",
+  "base_features": [
+    "time_spent",
+    "keystrokes",
+    "backspaces",
+    "focus_count",
+    "errors",
+    "progress_ratio",
+    "step_index",
+    "field_type_code",
+    "session_age_seconds"
+  ],
+  "derived_features": [
+    "hesitation_score",
+    "typing_speed",
+    "error_ratio",
+    "progress_rate",
+    "focus_intensity"
+  ]
+}

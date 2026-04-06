@@ -1,0 +1,17 @@
+{
+  "marketOverrides": {
+    "US": {
+      "features": {
+        "card_fit": {
+          "enabled": true
+        },
+        "abandonment": {
+          "enabled": false
+        },
+        "quality_guidance": {
+          "enabled": false
+        }
+      }
+    }
+  }
+}

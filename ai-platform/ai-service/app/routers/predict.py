@@ -6,7 +6,7 @@ Requirements: 5.1, 5.3, 5.4, 5.5, 8.3
 
 import time
 
-from fastapi import APIRouter, Header, Request
+from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from app.logger import bind_request_context, get_logger
@@ -33,7 +33,10 @@ async def predict_endpoint(
 
     # Run prediction and measure latency
     start = time.monotonic()
-    result = predictor.predict(request)
+    try:
+        result = predictor.predict(request)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
     latency_ms = round((time.monotonic() - start) * 1000, 2)
 
     # Emit structured log

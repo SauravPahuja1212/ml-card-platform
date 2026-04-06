@@ -1,0 +1,34 @@
+{
+  "version": "2.0.0",
+  "tooltips": {
+    "income.stalled": {
+      "field": "annualIncome",
+      "default": {
+        "mild": "Please enter your annual salary in GBP.",
+        "moderate": "Enter your gross annual income before tax, for example £45,000.",
+        "high": "Use your total yearly salary before deductions."
+      },
+      "UK": {
+        "mild": "Please enter your annual salary in GBP.",
+        "moderate": "Enter your gross annual income before tax, for example £45,000.",
+        "high": "Use your total yearly salary before deductions."
+      }
+    },
+    "income.hesitant": {
+      "field": "annualIncome",
+      "default": {
+        "mild": "Enter your total annual salary including any bonuses.",
+        "moderate": "Include salary, bonuses, and other regular income.",
+        "high": "Need assistance? Enter your total gross annual income before tax."
+      }
+    },
+    "income.errors": {
+      "field": "annualIncome",
+      "default": {
+        "mild": "You can skip this for now.",
+        "moderate": "You can skip employer details for now and continue.",
+        "high": "This section is optional for now. You can complete it later."
+      }
+    }
+  }
+}

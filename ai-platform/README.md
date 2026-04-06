@@ -1,236 +1,141 @@
-# AI Decisioning Sidecar Platform
+# AI Platform (Sidecar Backend)
 
-A production-grade, multi-tenant AI decisioning platform that runs as a standalone sidecar service. It ingests behavioral events from any frontend, serves real-time AI-driven decisions, and stores data for ML model training.
+Backend sidecar for AI decisioning, independent of journey application business logic.
 
 ## Architecture
 
+```text
+SDK / Client
+  -> Gateway (Fastify)
+  -> Decision Pipeline
+      -> Feature Builder
+      -> ML Policy + Task Models
+      -> Rule Engine Guardrails
+      -> Experiment Layer
+  -> Decision Response
+
+Gateway
+  -> MongoDB (events, decisions, outcomes)
+  -> AI Service (FastAPI model serving)
 ```
-Frontend / SDK  →  Gateway (Node.js/Fastify :3000)  →  AI Service (Python/FastAPI :8000)
-                          ↕
-                   MongoDB (:27017)
-```
 
-| Service      | Language    | Port  | Role                                      |
-|--------------|-------------|-------|-------------------------------------------|
-| gateway      | Node.js 20  | 3000  | Request routing, validation, rule engine  |
-| ai-service   | Python 3.11 | 8000  | ML model serving (internal only)          |
-| mongodb      | MongoDB 7   | 27017 | Event and decision storage (internal only)|
+## Repository modules
 
-## Prerequisites
+- `gateway/`: API ingress, orchestration, validation, persistence
+- `ai-service/`: model loading, prediction, explainability, health/reload endpoints
+- `feature-builder/`: deterministic shared feature logic (Node + Python)
+- `training/`: retraining and policy-learning scripts
+- `models/`: versioned model artifacts (`*.pkl`)
+- `configs/`: environment configuration files
 
-- [Docker](https://docs.docker.com/get-docker/) 24+
-- [Docker Compose](https://docs.docker.com/compose/) v2+
+Logical architecture folders:
 
-## Running Locally
+- `decision-engine/`
+- `rule-engine/`
+- `experiments/`
+- `llm-service/` (extension slot)
+- `utils/`
 
-### 1. Clone and enter the platform directory
+## Decisioning behavior
+
+### Action space
+
+- `SHOW_TOOLTIP`
+- `MARK_OPTIONAL`
+- `SHOW_NUDGE`
+- `SHOW_CARD_FIT`
+- `NONE` (normalized to `NO_ACTION` in response)
+
+### Policy mode
+
+`gateway/src/services/mlDecisionPolicy.js` supports:
+
+- `mode=hybrid` (default): percentage-based traffic to ML-first policy
+- `mode=ml_first`: policy always attempted
+- `mode=rules_first`: policy bypassed
+
+### Guardrails
+
+- phase constraints (`pre_form`, `in_form`)
+- scope constraints (`FIELD|SECTION|PAGE|GLOBAL`)
+- attention budget and cooldown
+- unknown actions safely ignored
+
+## Configuration
+
+Config is JSON-driven per tenant with default fallback:
+
+- `gateway/config/capabilities/*.json`
+- `gateway/config/rules/*.json`
+- `gateway/config/tooltips/*.json`
+- `gateway/config/experiments/*.json`
+
+Environment files:
+
+- `configs/local.env`
+- `configs/dev.env`
+- `configs/qa.env`
+- `configs/production.env`
+
+## Local run
 
 ```bash
-git clone <repo-url>
 cd ai-platform
-```
-
-### 2. Configure environment
-
-Copy and edit the local config (values are pre-filled for local Docker use):
-
-```bash
-cp configs/local.env configs/local.env.local   # optional: keep a personal override
-```
-
-Key variables in `configs/local.env`:
-
-| Variable           | Default                                  | Description                        |
-|--------------------|------------------------------------------|------------------------------------|
-| PORT               | 3000                                     | Gateway HTTP port                  |
-| MONGODB_URI        | mongodb://mongodb:27017/ai-platform      | MongoDB connection string          |
-| AI_SERVICE_URL     | http://ai-service:8000                   | Internal AI service URL            |
-| LOG_LEVEL          | debug                                    | Logging verbosity                  |
-| NODE_ENV           | development                              | Runtime environment                |
-| TENANT_AUTH_SECRET | local-dev-secret-change-me               | Secret for tenant auth validation  |
-| MODEL_PATH         | /models                                  | Path to ML model artifacts         |
-
-### 3. Start all services
-
-```bash
-docker compose up --build
-```
-
-All three services start with health checks. The gateway is ready when you see:
-
-```
-gateway  | {"level":"info","msg":"Server listening on port 3000"}
-```
-
-### 4. Stop services
-
-```bash
-docker compose down          # stop containers, keep mongo-data volume
-docker compose down -v       # stop containers AND delete mongo-data volume
-```
-
-## API Reference
-
-### Health Checks
-
-```bash
-# Gateway health
+docker compose up --build -d
 curl http://localhost:3000/health
-
-# Response
-{"status":"ok","service":"gateway","timestamp":"2024-01-01T00:00:00.000Z"}
 ```
 
-### POST /events — Ingest a behavioral event
+## API summary
 
-```bash
-curl -X POST http://localhost:3000/events \
-  -H "Content-Type: application/json" \
-  -d '{
-    "tenantId": "acme-corp",
-    "journey": "smart-form",
-    "sessionId": "sess-abc123",
-    "eventType": "keystroke",
-    "payload": {
-      "field": "email",
-      "keystrokes": 12,
-      "backspaces": 2,
-      "time_spent": 4500
-    }
-  }'
+- `POST /events`
+- `POST /decision`
+- `GET /analytics/summary`
+- `GET /health`
 
-# Response 202
-{
-  "eventId": "550e8400-e29b-41d4-a716-446655440000",
-  "requestId": "7f3d9a1b-2c4e-4f5a-8b6d-1e2f3a4b5c6d"
-}
-```
+Auth headers on protected routes:
 
-### POST /decision — Get a real-time AI decision
+- `X-Tenant-ID`
+- `X-API-Key`
 
-```bash
-curl -X POST http://localhost:3000/decision \
-  -H "Content-Type: application/json" \
-  -d '{
-    "tenantId": "acme-corp",
-    "journey": "smart-form",
-    "context": {
-      "time_spent": 12000,
-      "keystrokes": 45,
-      "backspaces": 8,
-      "focus_count": 3
-    }
-  }'
+## Training and model lifecycle
 
-# Response 200
-{
-  "action": "show_help",
-  "message": "It looks like you might need some assistance.",
-  "confidence": 0.87,
-  "model_version": "v1.0.0"
-}
-```
+Model scripts:
 
-## Frontend SDK Usage
+- `ai-service/train_model.py`
+- `ai-service/train_policy_model.py`
+- `training/synthetic_train.py`
+- `training/continuous_retrain.py`
+- `training/train_policy_from_decisions.py`
 
-Install the SDK (once published):
+Expected lifecycle:
 
-```bash
-npm install @ai-platform/sdk
-```
+1. train candidate
+2. evaluate
+3. save versioned artifact
+4. deploy shadow/hybrid
+5. promote or rollback
 
-Initialize and use in your React app:
+## Observability and operations
 
-```typescript
-import { createClient } from '@ai-platform/sdk';
+Track at minimum:
 
-const sidecar = createClient({
-  baseUrl: 'http://localhost:3000',
-  tenantId: 'acme-corp',
-});
+- latency (`gateway` + `ai-service`)
+- error rates
+- intervention rates
+- model score distribution
+- conversion/drop-off by variant
 
-// Track a behavioral event
-async function onFieldChange(field: string, stats: object) {
-  const result = await sidecar.trackEvent({
-    journey: 'smart-form',
-    sessionId: 'sess-abc123',
-    eventType: 'field_interaction',
-    payload: { field, ...stats },
-  });
-  console.log('Event tracked:', result.eventId);
-}
+## Deployment guidance
 
-// Request an AI decision
-async function getFormAssistance(metrics: object) {
-  const decision = await sidecar.getDecision({
-    journey: 'smart-form',
-    context: {
-      time_spent: 12000,
-      keystrokes: 45,
-      backspaces: 8,
-      focus_count: 3,
-    },
-  });
+See:
 
-  if (decision.action === 'show_help') {
-    showHelpPanel(decision.message);
-  }
-}
-```
+- [Deployment Overview](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deployment/deployment_overview.md)
+- [AWS Deployment](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deployment/aws_deployment.md)
+- [GCP Deployment](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deployment/gcp_deployment.md)
+- [On-Prem Deployment](/Users/sauravpahuja/Documents/ML-Card-Proj/knowledge-base/deployment/on_prem_deployment.md)
 
-The SDK automatically injects `tenantId` into every request. Non-2xx responses throw a `SidecarError` with `status` and `body` fields.
+## Related docs
 
-## Environment Configs
-
-Pre-built config files live in `configs/`:
-
-| File              | NODE_ENV    | LOG_LEVEL | Notes                          |
-|-------------------|-------------|-----------|--------------------------------|
-| local.env         | development | debug     | Docker Compose local dev       |
-| dev.env           | development | info      | Shared dev environment         |
-| qa.env            | test        | info      | QA / staging environment       |
-| production.env    | production  | warn      | Production (update secrets!)   |
-
-To switch environments, update the `env_file` path in `docker-compose.yml` or pass `--env-file` to Docker Compose:
-
-```bash
-docker compose --env-file configs/qa.env up
-```
-
-## Project Structure
-
-```
-ai-platform/
-├── gateway/          # Node.js/Fastify API gateway
-│   ├── src/
-│   └── Dockerfile
-├── ai-service/       # Python/FastAPI ML prediction service
-│   ├── app/
-│   └── Dockerfile
-├── training/         # Python training pipeline scripts
-├── models/           # ML model artifacts (.pkl files)
-├── sdk/              # TypeScript client SDK
-├── configs/          # Per-environment .env files
-│   ├── local.env
-│   ├── dev.env
-│   ├── qa.env
-│   └── production.env
-├── docker-compose.yml
-└── README.md
-```
-
-## Running Tests
-
-```bash
-# Gateway (Jest)
-cd gateway && npm test
-
-# AI Service (pytest)
-cd ai-service && pytest
-
-# Training Pipeline (pytest)
-cd training && pytest
-
-# SDK (Jest)
-cd sdk && npm test
-```
+- [Architecture](/Users/sauravpahuja/Documents/ML-Card-Proj/ARCHITECTURE.md)
+- [Decision Policy](/Users/sauravpahuja/Documents/ML-Card-Proj/DECISION_POLICY.md)
+- [MLOps Playbook](/Users/sauravpahuja/Documents/ML-Card-Proj/ai-platform/MLOPS_PLAYBOOK.md)

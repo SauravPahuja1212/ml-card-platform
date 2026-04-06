@@ -36,9 +36,17 @@ async function predict(requestId, payload) {
     });
 
     const latencyMs = Date.now() - startMs;
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     logger.info({ requestId, latencyMs, statusCode: response.status }, 'aiClient.predict response');
+
+    if (!response.ok) {
+      return {
+        error: true,
+        statusCode: response.status,
+        message: data?.detail || `AI service returned HTTP ${response.status}`,
+      };
+    }
 
     return data;
   } catch (err) {

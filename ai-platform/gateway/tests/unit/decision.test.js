@@ -38,6 +38,7 @@ beforeEach(() => {
 const VALID_PAYLOAD = {
   tenantId: 'tenant-1',
   journey: 'smart-form',
+  scope: { type: 'FIELD', field: 'annualIncome', section: 'employment' },
   context: {
     time_spent: 120,
     keystrokes: 45,
@@ -83,14 +84,14 @@ describe('POST /decision', () => {
     expect(typeof body.message).toBe('string');
     expect(typeof body.confidence).toBe('number');
     expect(typeof body.model_version).toBe('string');
-    expect(body.action).toBe('continue');
+    expect(body.action).toBe('NO_ACTION');
     expect(body.confidence).toBe(0.85);
 
     await app.close();
     await closeDb();
   });
 
-  const REQUIRED_FIELDS = ['tenantId', 'journey', 'context'];
+  const REQUIRED_FIELDS = ['tenantId', 'journey', 'scope', 'context'];
 
   for (const field of REQUIRED_FIELDS) {
     test(`missing ${field} → 400 with errors[]`, async () => {
@@ -203,7 +204,7 @@ describe('POST /decision', () => {
     await closeDb();
   });
 
-  test('rule override applied when confidence < 0.5 → action = show_help', async () => {
+  test('low-confidence fallback keeps action as NO_ACTION', async () => {
     jest.mock('../../src/services/aiClient', () => ({
       predict: jest.fn().mockResolvedValue({
         action: 'pause',
@@ -235,9 +236,9 @@ describe('POST /decision', () => {
 
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);
-    // Default rule: confidence < 0.5 → override to show_help
-    expect(body.action).toBe('show_help');
-    expect(body.message).toBe('We noticed you might need assistance.');
+    expect(body.action).toBe('NO_ACTION');
+    expect(typeof body.message).toBe('string');
+    expect(body.message.length).toBeGreaterThan(0);
     // confidence and model_version should be preserved from AI response
     expect(body.confidence).toBe(0.3);
     expect(body.model_version).toBe('v1.0.0');

@@ -1,0 +1,148 @@
+{
+  "version": "1.0.0",
+  "priority_order": ["CARD_FIT", "ABANDONMENT", "QUALITY_GUIDANCE"],
+  "ml_first_policy": {
+    "enabled": false,
+    "mode": "hybrid",
+    "hybridTrafficPercent": 20,
+    "epsilon": 0.2,
+    "rewardWeights": {
+      "completion": 0.35,
+      "approval_proxy": 0.2,
+      "activation": 0.1,
+      "ux_penalty": 1
+    },
+    "uxPenaltyByAction": {
+      "SHOW_TOOLTIP": 0.03,
+      "MARK_OPTIONAL": 0.02,
+      "SHOW_NUDGE": 0.05,
+      "SHOW_CARD_FIT": 0.01,
+      "NONE": 0
+    }
+  },
+  "attention_budget": {
+    "maxInterventionsPerSession": 3,
+    "cooldownMs": 8000
+  },
+  "card_fit": {
+    "intentBuckets": ["travel", "cashback", "premium"],
+    "confidence": {
+      "min": 0.55,
+      "max": 0.95,
+      "default": 0.74,
+      "deltaPerRank": 0.08
+    },
+    "bucketReasons": {
+      "travel": [
+        "High match for travel rewards",
+        "Strong value on flights and hotel benefits"
+      ],
+      "cashback": [
+        "Best fit for everyday spend",
+        "Simple rewards with predictable value"
+      ],
+      "premium": [
+        "Premium benefits and protections",
+        "Good fit for high-intent card seekers"
+      ]
+    },
+    "markets": {
+      "US": {
+        "travel": [
+          { "cardId": "us-platinum", "name": "The Platinum Card" },
+          { "cardId": "us-green", "name": "American Express Green Card" }
+        ],
+        "cashback": [
+          { "cardId": "us-blue-cash-preferred", "name": "Blue Cash Preferred Card" },
+          { "cardId": "us-blue-cash-everyday", "name": "Blue Cash Everyday Card" }
+        ],
+        "premium": [
+          { "cardId": "us-platinum", "name": "The Platinum Card" },
+          { "cardId": "us-gold", "name": "American Express Gold Card" }
+        ]
+      },
+      "UK": {
+        "travel": [
+          { "cardId": "uk-platinum-travel", "name": "American Express Platinum UK" },
+          { "cardId": "uk-gold-rewards", "name": "American Express Preferred Rewards Gold" }
+        ],
+        "cashback": [
+          { "cardId": "uk-platinum-cashback", "name": "Platinum Cashback Everyday Card" },
+          { "cardId": "uk-cashback-credit", "name": "Platinum Cashback Credit Card" }
+        ],
+        "premium": [
+          { "cardId": "uk-platinum-travel", "name": "American Express Platinum UK" },
+          { "cardId": "uk-ba-premium-plus", "name": "British Airways American Express Premium Plus" }
+        ]
+      },
+      "IN": {
+        "travel": [
+          { "cardId": "in-platinum-travel", "name": "American Express Platinum Travel Card" },
+          { "cardId": "in-gold-charge", "name": "American Express Gold Charge Card" }
+        ],
+        "cashback": [
+          { "cardId": "in-smartearn", "name": "American Express SmartEarn Credit Card" },
+          { "cardId": "in-mrcc", "name": "American Express Membership Rewards Credit Card" }
+        ],
+        "premium": [
+          { "cardId": "in-platinum-charge", "name": "American Express Platinum Charge Card" },
+          { "cardId": "in-platinum-reserve", "name": "American Express Platinum Reserve" }
+        ]
+      }
+    }
+  },
+  "abandonment": {
+    "weights": {
+      "time_spent": 0.45,
+      "backspaces": 0.2,
+      "errors": 0.2,
+      "focus_vs_keystrokes": 0.15
+    },
+    "normalization": {
+      "time_spent": 14000,
+      "backspaces": 16,
+      "errors": 5,
+      "focus_vs_keystrokes": 12
+    },
+    "thresholds": {
+      "save_resume": 0.72,
+      "nudge": 0.6
+    },
+    "policy": {
+      "save_resume": {
+        "minSessionAgeMs": 20000,
+        "minProgressRatio": 0.55,
+        "minStepIndex": 3,
+        "minFieldsTouched": 3
+      },
+      "nudge": {
+        "minSessionAgeMs": 8000,
+        "minProgressRatio": 0.2,
+        "minStepIndex": 2,
+        "minFieldsTouched": 1
+      }
+    },
+    "messages": {
+      "save_resume": "Need a break? Save now and continue your application anytime.",
+      "nudge": "You are close to completion. Keep going for a faster decision."
+    }
+  },
+  "quality_guidance": {
+    "weights": {
+      "errors": 0.35,
+      "backspace_ratio": 0.65
+    },
+    "thresholds": {
+      "hint": 0.35
+    },
+    "policy": {
+      "hint": {
+        "minSessionAgeMs": 3000,
+        "minKeystrokes": 2
+      }
+    },
+    "messages": {
+      "hint": "Quick check: ensure your details match official records to avoid delays."
+    }
+  }
+}

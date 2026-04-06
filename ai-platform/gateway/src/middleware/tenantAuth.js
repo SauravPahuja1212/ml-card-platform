@@ -20,8 +20,11 @@ const config = require('../config');
  */
 async function tenantAuthPlugin(fastify) {
   fastify.addHook('onRequest', async (req, reply) => {
-    // Skip auth for health check
+    // Skip auth for health check and CORS preflight
     if (req.method === 'GET' && req.url === '/health') {
+      return;
+    }
+    if (req.method === 'OPTIONS') {
       return;
     }
 

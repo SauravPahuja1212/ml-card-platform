@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "experiments": [
+    {
+      "experiment": "exp-simplify-form",
+      "variants": ["control", "simplified"],
+      "distribution": [40, 60]
+    },
+    {
+      "experiment": "exp-tooltip-tone",
+      "variants": ["formal", "friendly"],
+      "distribution": [70, 30]
+    }
+  ]
+}

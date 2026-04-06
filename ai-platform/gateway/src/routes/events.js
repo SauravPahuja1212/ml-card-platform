@@ -6,6 +6,7 @@
 const fp = require('fastify-plugin');
 const validateEvent = require('../validators/eventSchema');
 const eventService = require('../services/eventService');
+const decisionService = require('../services/decisionService');
 
 async function eventsRoutes(fastify) {
   fastify.post('/events', async (req, reply) => {
@@ -34,6 +35,15 @@ async function eventsRoutes(fastify) {
     try {
       const event = await eventService.insertEvent({ ...body, requestId });
       const latencyMs = Date.now() - startMs;
+
+      // Update outcome in decision log when eventType is completion or drop_off (Req 6.4)
+      if ((body.eventType === 'completion' || body.eventType === 'drop_off') && body.sessionId) {
+        try {
+          await decisionService.updateOutcome(body.sessionId, body.eventType, body.payload || {});
+        } catch (outcomeErr) {
+          req.log.error({ requestId, err: outcomeErr.message }, 'POST /events outcome update failed');
+        }
+      }
 
       req.log.info({
         requestId,

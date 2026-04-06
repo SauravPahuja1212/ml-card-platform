@@ -1,0 +1,70 @@
+{
+  "version": "2.0.0",
+  "tooltips": {
+    "income.stalled": {
+      "field": "annualIncome",
+      "default": {
+        "mild": "Enter your annual income before tax.",
+        "moderate": "You can include salary and regular bonuses.",
+        "high": "If it helps, enter your gross yearly income before deductions."
+      }
+    },
+    "income.hesitant": {
+      "field": "annualIncome",
+      "default": {
+        "mild": "Enter your total annual salary including bonuses.",
+        "moderate": "Include salary, bonuses, and steady secondary income.",
+        "high": "Use your gross annual income before tax and deductions."
+      },
+      "locales": {
+        "en-GB": {
+          "mild": "Enter your total annual salary including bonuses."
+        }
+      }
+    },
+    "income.errors": {
+      "field": "annualIncome",
+      "default": {
+        "mild": "This field can be completed later if needed.",
+        "moderate": "You can skip this for now and continue the application.",
+        "high": "You can skip employer details now and add them later."
+      }
+    },
+    "email.format.help": {
+      "field": "email",
+      "default": {
+        "mild": "Use a format like name@example.com.",
+        "moderate": "Check for missing '@' and domain (for example, .com).",
+        "high": "Try a valid email like alex@example.com."
+      }
+    },
+    "page.nudge.dropoff": {
+      "default": {
+        "mild": "You're close to finishing. Continue when ready.",
+        "moderate": "You're almost done. Completing now can speed up approval.",
+        "high": "Finish now to keep this application moving quickly."
+      }
+    },
+    "high.intent.fast.track": {
+      "default": {
+        "mild": "Great progress. You can continue to the next step.",
+        "moderate": "You are moving quickly. Continue to review options.",
+        "high": "Excellent pace. Proceed to complete your application."
+      }
+    },
+    "premium.card.suggestion": {
+      "default": {
+        "mild": "You may qualify for premium card options.",
+        "moderate": "Based on your profile, premium options may be available.",
+        "high": "You likely qualify for premium options with higher benefits."
+      }
+    },
+    "generic.help": {
+      "default": {
+        "mild": "Take your time. You can continue when ready.",
+        "moderate": "If needed, review each field one at a time.",
+        "high": "No rush. Complete each section at your own pace."
+      }
+    }
+  }
+}

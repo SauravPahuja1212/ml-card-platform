@@ -16,6 +16,7 @@ from fastapi import FastAPI
 from app.models import loader
 from app.routers import predict as predict_router
 from app.routers import health as health_router
+from app.routers import models as models_router
 
 
 @asynccontextmanager
@@ -30,3 +31,4 @@ app = FastAPI(title="AI Decisioning Sidecar — AI Service", lifespan=lifespan)
 
 app.include_router(predict_router.router)
 app.include_router(health_router.router)
+app.include_router(models_router.router)

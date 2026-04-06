@@ -43,10 +43,14 @@ def reset_loader():
     import app.models.loader as loader_mod
     loader_mod.model_registry.clear()
     loader_mod.default_model = None
+    loader_mod.policy_model = None
+    loader_mod.dropoff_model = None
     loader_mod.model_available = False
     yield
     loader_mod.model_registry.clear()
     loader_mod.default_model = None
+    loader_mod.policy_model = None
+    loader_mod.dropoff_model = None
     loader_mod.model_available = False
 
 

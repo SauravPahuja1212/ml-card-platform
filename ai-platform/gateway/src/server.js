@@ -1,6 +1,7 @@
 'use strict';
 
 const fastify = require('fastify');
+const cors = require('@fastify/cors');
 const config = require('./config');
 const logger = require('./middleware/logger');
 const requestIdPlugin = require('./middleware/requestId');
@@ -11,11 +12,20 @@ const { connectDb, closeDb } = require('./db/mongo');
 const eventsRoutes = require('./routes/events');
 const decisionRoutes = require('./routes/decision');
 const healthRoutes = require('./routes/health');
+const analyticsRoutes = require('./routes/analytics');
 
 function buildServer() {
   const app = fastify({
     logger,
     disableRequestLogging: false,
+  });
+
+  // CORS — allow the demo app (and any localhost origin) to call the gateway
+  app.register(cors, {
+    origin: true, // reflect the request origin for localhost dev
+    methods: ['GET', 'POST', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-Tenant-ID', 'X-API-Key'],
+    credentials: false,
   });
 
   // Register request ID plugin — attaches req.requestId before any handler
@@ -28,6 +38,7 @@ function buildServer() {
   app.register(eventsRoutes);
   app.register(decisionRoutes);
   app.register(healthRoutes);
+  app.register(analyticsRoutes);
 
   return app;
 }

@@ -1,0 +1,21 @@
+{
+  "tenantId": "tenant-uk",
+  "journey": "card-application",
+  "features": {
+    "card_fit": { "enabled": false, "experimentId": "exp-card-fit-v1", "modelVersion": "preacq-v1" },
+    "abandonment": { "enabled": false, "experimentId": "exp-abandonment-assist-v1", "modelVersion": "preacq-v1" },
+    "quality_guidance": { "enabled": false, "experimentId": "exp-quality-guidance-v1", "modelVersion": "preacq-v1" }
+  },
+  "thresholds": {
+    "interactionWindowMs": 8000
+  },
+  "cooldowns": {
+    "hintMs": 2500
+  },
+  "objectiveWeights": {
+    "form_start": 0.35,
+    "completion": 0.35,
+    "approval_proxy": 0.2,
+    "activation_proxy": 0.1
+  }
+}

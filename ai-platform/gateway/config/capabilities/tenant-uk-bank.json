@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "ml_first_policy": {
+    "enabled": true,
+    "mode": "hybrid",
+    "hybridTrafficPercent": 30,
+    "epsilon": 0.2
+  },
+  "attention_budget": {
+    "maxInterventionsPerSession": 3,
+    "cooldownMs": 9000
+  },
+  "card_fit": {
+    "confidence": {
+      "default": 0.76
+    }
+  },
+  "abandonment": {
+    "messages": {
+      "save_resume": "Need a break? Save and return later to finish your UK card application.",
+      "nudge": "You are nearly there. A few details left for a faster decision."
+    }
+  },
+  "quality_guidance": {
+    "messages": {
+      "hint": "Quick check: ensure your details match your official UK records to avoid delays."
+    }
+  }
+}

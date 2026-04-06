@@ -50,6 +50,8 @@ def app_with_model(seed_model_path, monkeypatch):
     importlib.reload(loader_mod)
     loader_mod.model_registry.clear()
     loader_mod.default_model = None
+    loader_mod.policy_model = None
+    loader_mod.dropoff_model = None
     loader_mod.model_available = False
     loader_mod.load_models()
 
@@ -67,6 +69,8 @@ def app_no_model(tmp_path, monkeypatch):
     importlib.reload(loader_mod)
     loader_mod.model_registry.clear()
     loader_mod.default_model = None
+    loader_mod.policy_model = None
+    loader_mod.dropoff_model = None
     loader_mod.model_available = False
     # Do NOT call load_models() — leave model_available = False
 
@@ -171,6 +175,32 @@ async def test_predict_model_not_loaded_returns_503(app_no_model):
 
     assert response.status_code == 503
     assert response.json()["detail"] == "Model not available"
+
+
+@pytest.mark.asyncio
+async def test_policy_predict_without_policy_model_returns_503(app_with_model):
+    """Policy scoring request should fail safe when policy model is unavailable."""
+    async with AsyncClient(
+        transport=ASGITransport(app=app_with_model), base_url="http://test"
+    ) as client:
+        response = await client.post(
+            "/predict",
+            json={
+                "tenantId": "acme",
+                "journey": "checkout",
+                "decision_type": "policy",
+                "candidate_action": "SHOW_NUDGE",
+                "context": {
+                    "time_spent": 120.0,
+                    "keystrokes": 300,
+                    "backspaces": 20,
+                    "focus_count": 5,
+                },
+            },
+        )
+
+    assert response.status_code == 503
+    assert "policy model" in response.json()["detail"].lower()
 
 
 # ---------------------------------------------------------------------------

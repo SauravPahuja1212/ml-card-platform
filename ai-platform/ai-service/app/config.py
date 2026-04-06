@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     PORT: int = 8000
     MODEL_PATH: str
     LOG_LEVEL: str = "info"
+    MODEL_RELOAD_KEY: str = ""
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 
