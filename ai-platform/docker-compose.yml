@@ -1,5 +1,3 @@
-version: "3.9"
-
 networks:
   internal:
     driver: bridge
@@ -24,8 +22,7 @@ services:
 
   ai-service:
     build:
-      context: ./ai-service
-      target: production
+      context: ./ai-service-java
     restart: unless-stopped
     networks:
       - internal
@@ -33,11 +30,13 @@ services:
       - ./models:/models
     env_file:
       - ./configs/local.env
+    environment:
+      PORT: 8080
     depends_on:
       mongodb:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
       interval: 15s
       timeout: 5s
       retries: 3

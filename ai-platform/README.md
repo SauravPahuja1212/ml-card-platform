@@ -16,16 +16,16 @@ SDK / Client
 
 Gateway
   -> MongoDB (events, decisions, outcomes)
-  -> AI Service (FastAPI model serving)
+  -> AI Service Java (Spring Boot model serving)
 ```
 
 ## Repository modules
 
 - `gateway/`: API ingress, orchestration, validation, persistence
-- `ai-service/`: model loading, prediction, explainability, health/reload endpoints
-- `feature-builder/`: deterministic shared feature logic (Node + Python)
-- `training/`: retraining and policy-learning scripts
-- `models/`: versioned model artifacts (`*.pkl`)
+- `ai-service-java/`: pure Java model loading, prediction, retrain/reload endpoints
+- `ai-service/`: legacy Python service (retained for reference/migration)
+- `feature-builder/`: deterministic shared feature logic (Node + Java parity)
+- `models/`: versioned model artifacts (`*.json`)
 - `configs/`: environment configuration files
 
 Logical architecture folders:
@@ -110,8 +110,8 @@ Drop-off/completion labels are outcome-driven (completion/drop_off events), not 
 Feature logic is centralized in `feature-builder/` and used by:
 
 - gateway inference path
-- ai-service inference path
-- training pipelines
+- ai-service-java inference path
+- Java training pipelines
 
 Current feature version: `fb_v2`.
 
@@ -160,43 +160,26 @@ Auth headers on protected routes:
 
 ## Training and model lifecycle
 
-Model scripts:
+Model training and reload operations:
 
-- `ai-service/train_model.py`
-- `ai-service/train_policy_model.py`
-- `training/continuous_retrain.py`
-- `training/train_policy_from_decisions.py`
+- `POST /admin/models/retrain` (train + persist + reload)
+- `POST /admin/models/reload` (reload from `MODEL_PATH`)
+- Offline CLI: `com.amex.aiplatform.aiservice.training.TrainModelsCli`
 
 Expected lifecycle:
 
 1. train candidate from real `decisions` outcomes (`outcome_metrics.reward`)
 2. evaluate (`rows`, `mae`, `r2`, segment gap)
 3. run promotion quality gates
-4. promote to `policy_model_v{N}.pkl` only on pass
+4. promote to `policy_model_v{N}.json` only on pass
 5. reload model in AI service (optional endpoint)
 6. rollback via prior model version or kill switch
 
 Example retraining command:
 
 ```bash
-cd ai-platform/training
-python continuous_retrain.py \
-  --journey credit-card-application \
-  --threshold 500 \
-  --min-train-rows 700 \
-  --min-r2 0.20 \
-  --max-mae 0.16 \
-  --max-segment-mae-gap 0.06
-```
-
-Seed local demo data before retraining:
-
-```bash
-python seed_demo_training_data.py \
-  --mongo-uri mongodb://localhost:27017/ai-platform \
-  --journey card-application \
-  --rows 3000 \
-  --clear-existing
+cd ai-platform
+docker compose exec -T gateway node -e "fetch('http://ai-service:8080/admin/models/retrain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:3000,policy_contexts:1800,seed:42})}).then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)})"
 ```
 
 From monorepo root, the same flow is available as:
@@ -211,7 +194,7 @@ make reload-models
 
 Track at minimum:
 
-- latency (`gateway` + `ai-service`)
+- latency (`gateway` + `ai-service-java`)
 - error rates
 - intervention rates
 - model score distribution

@@ -29,7 +29,7 @@ React Journey App
 - Hybrid decisioning (ML-first policy + guardrail rules + fallback)
 - Scope-safe contracts (`FIELD|SECTION|PAGE|GLOBAL`)
 - UX-safe progressive interventions (no abrupt field removal)
-- Model lifecycle (versioning, shadow mode, retraining scripts)
+- Model lifecycle (versioning, shadow mode, Java retraining endpoints/CLI)
 
 ## Quick start
 
@@ -71,7 +71,7 @@ make prep-demo
 
 ```bash
 cd ai-platform/gateway && npm test -- --runInBand
-cd ai-platform/ai-service && pytest -q
+cd ai-platform/ai-service-java && mvn test
 cd ai-sdk && npm test -- --runInBand
 cd demo-app && npm test
 cd e2e && npx playwright test

@@ -1,0 +1,15 @@
+server:
+  port: ${AI_SERVICE_PORT:${PORT:8080}}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  model-path: ${MODEL_PATH:/models}
+  model-reload-key: ${MODEL_RELOAD_KEY:}
+  bootstrap-models: ${AI_MODEL_BOOTSTRAP:true}
+  bootstrap-rows: ${AI_BOOTSTRAP_ROWS:2400}
+  bootstrap-policy-contexts: ${AI_BOOTSTRAP_POLICY_CONTEXTS:1400}

@@ -113,7 +113,7 @@ Run:
 
 ```bash
 cd ai-platform/gateway && npm test -- --runInBand
-cd ai-platform/ai-service && pytest -q
+cd ai-platform/ai-service-java && mvn test
 cd ai-sdk && npm test -- --runInBand
 cd demo-app && npm test
 cd e2e && npx playwright test tests/ai-adaptation.spec.ts --project=chromium

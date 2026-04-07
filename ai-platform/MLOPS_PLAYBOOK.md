@@ -12,8 +12,8 @@ Yes, retraining is required for production quality after recent capability chang
 
 Current state:
 
-- Policy retraining from real decision outcomes exists (`training/train_policy_from_decisions.py`)
-- Continuous retraining and gated promotion exists (`training/continuous_retrain.py`)
+- Policy/action/drop-off retraining exists in Java (`POST /admin/models/retrain`)
+- Model reload exists in Java (`POST /admin/models/reload`)
 - Heuristic capability logic remains as fallback path when policy is unavailable
 
 Implication:
@@ -148,7 +148,7 @@ Primary: card chosen + downstream quality.
 3. Bi-weekly:
    - card-fit ranking retraining candidate
 4. Threshold-triggered:
-   - retrain when labeled outcomes exceed threshold (`continuous_retrain.py`)
+   - retrain when labeled outcomes exceed threshold (`/admin/models/retrain`)
    - promote only if quality gates pass
 
 ### Minimum data thresholds (per market)
@@ -232,10 +232,10 @@ Rollback:
 4. Add automated offline evaluation report artifacts for promotion meetings.
 5. Add scheduler (cron/job runner) to run threshold checks and retraining.
 
-## 12) Existing Scripts You Can Use Today
+## 12) Existing Java Operations You Can Use Today
 
-- `training/train_policy_from_decisions.py` (real outcome supervised policy training)
-- `training/continuous_retrain.py` (threshold-based retrain + quality-gated promotion + optional reload)
-- `ai-service/create_seed_model.py` (seed action model for bootstrap/demo only)
+- `POST /admin/models/retrain` (Java training + quality refresh + reload)
+- `POST /admin/models/reload` (reload latest JSON artifacts from `MODEL_PATH`)
+- `TrainModelsCli` (`com.amex.aiplatform.aiservice.training.TrainModelsCli`) for offline batch training
 
-Use these as base patterns for card-fit and quality-guidance dedicated training jobs.
+Use these as base patterns for dedicated card-fit and quality-guidance model lines.

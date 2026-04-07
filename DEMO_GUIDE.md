@@ -62,44 +62,25 @@ docker compose up --build -d
 docker compose ps
 ```
 
-2. Seed local training data (writes to Mongo `decisions` collection):
+2. Train Java models for demo scenarios:
 
 ```bash
 cd /Users/sauravpahuja/Documents/ML-Card-Proj
-docker compose -f ai-platform/docker-compose.yml run --rm -T \
-  -v "$PWD":/workspace \
-  ai-service \
-  python /workspace/ai-platform/training/seed_demo_training_data.py \
-  --mongo-uri mongodb://mongodb:27017/ai-platform \
-  --journey card-application \
-  --rows 3000 \
-  --clear-existing
+make seed-local ROWS=3000 POLICY_CONTEXTS=1800 TRAIN_SEED=42
 ```
 
-3. Retrain + promote candidate model with quality gates:
+3. Retrain Java models (action + drop-off + policy):
 
 ```bash
 cd /Users/sauravpahuja/Documents/ML-Card-Proj
-docker compose -f ai-platform/docker-compose.yml run --rm -T \
-  -v "$PWD":/workspace \
-  ai-service \
-  python /workspace/ai-platform/training/continuous_retrain.py \
-  --mongo-uri mongodb://mongodb:27017/ai-platform \
-  --journey card-application \
-  --model-dir /workspace/ai-platform/models \
-  --threshold 500 \
-  --min-rows 500 \
-  --min-train-rows 700 \
-  --min-r2 0.15 \
-  --max-mae 0.18 \
-  --max-segment-mae-gap 0.10
+make train-local ROWS=3200 POLICY_CONTEXTS=2000 TRAIN_SEED=52
 ```
 
 4. Reload model registry in running AI service:
 
 ```bash
 cd /Users/sauravpahuja/Documents/ML-Card-Proj/ai-platform
-docker compose exec -T gateway node -e "fetch('http://ai-service:8000/admin/models/reload',{method:'POST'}).then(r=>r.text()).then(console.log)"
+docker compose exec -T gateway node -e "fetch('http://ai-service:8080/admin/models/reload',{method:'POST'}).then(r=>r.text()).then(console.log)"
 ```
 
 ## Recommended live walkthrough (8-10 min)
@@ -222,7 +203,7 @@ Run:
 
 ```bash
 cd ai-platform/gateway && npm test -- --runInBand
-cd ai-platform/ai-service && pytest -q
+cd ai-platform/ai-service-java && mvn test
 cd ai-sdk && npm test -- --runInBand
 cd demo-app && npm test
 cd e2e && npx playwright test tests/ai-adaptation.spec.ts --project=chromium
