@@ -56,7 +56,7 @@ function buildFeatureMap(context = {}, scope = {}) {
   const focusSwitchRate = focusCount / Math.max(timeSpent, 1)
   const stabilityScore = consecutiveValidInputs / Math.max(keystrokes, 1)
 
-  // Flat feature map consumed by both the gateway pipeline and Python trainers.
+  // Flat feature map consumed by both the gateway pipeline and Java model training/runtime code.
   return {
     time_spent: timeSpent,
     keystrokes,

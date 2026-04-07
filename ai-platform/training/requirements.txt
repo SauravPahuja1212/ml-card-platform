@@ -1,5 +1,0 @@
-pymongo
-scikit-learn
-joblib
-numpy
-pydantic-settings

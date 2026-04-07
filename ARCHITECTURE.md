@@ -12,9 +12,9 @@ Think of this platform as an external brain for journey apps. The app asks for g
 - `ai-sdk`: session, event tracking, hint lifecycle, stale filtering, scope checks
 - `gateway` (Fastify): decision orchestration, rules, experiments, persistence
 - `feature-builder`: deterministic features used by both inference and training
-- `ai-service` (FastAPI): model serving, explainability payloads, model reload
+- `ai-service-java` (Spring Boot): model serving, explainability payloads, model retrain/reload
 - `mongodb`: events + decisions for analytics and retraining
-- `training`: synthetic and incremental retraining workflows
+- `models`: versioned Java model artifacts (`*.json`)
 
 ### Data flow
 

@@ -23,7 +23,6 @@ Gateway
 
 - `gateway/`: API ingress, orchestration, validation, persistence
 - `ai-service-java/`: pure Java model loading, prediction, retrain/reload endpoints
-- `ai-service/`: legacy Python service (retained for reference/migration)
 - `feature-builder/`: deterministic shared feature logic (Node + Java parity)
 - `models/`: versioned model artifacts (`*.json`)
 - `configs/`: environment configuration files

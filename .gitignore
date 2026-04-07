@@ -8,18 +8,9 @@ dist/
 .env
 .env.local
 
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
+# Local virtual environments
 .venv/
 venv/
-*.egg-info/
-.pytest_cache/
-.hypothesis/
-
-# Models (large binary artifacts)
-ai-platform/models/*.pkl
 
 # OS
 .DS_Store

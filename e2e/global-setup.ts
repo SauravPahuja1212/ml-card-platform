@@ -1,13 +1,10 @@
 import { execSync, spawn, spawnSync } from 'child_process'
 import path from 'path'
-import fs from 'fs'
 
 const GATEWAY_URL = process.env.GATEWAY_URL ?? 'http://localhost:3000'
 const HEALTH_URL = `${GATEWAY_URL}/health`
 const PROJECT_ROOT = path.resolve(__dirname, '..')
 const DOCKER_COMPOSE_DIR = path.resolve(__dirname, '../ai-platform')
-const MODELS_DIR = path.resolve(__dirname, '../ai-platform/models')
-const SEED_SCRIPT = path.resolve(__dirname, '../ai-platform/ai-service/create_seed_model.py')
 const MAX_WAIT_MS = 180_000
 const POLL_INTERVAL_MS = 3_000
 const SHOULD_PREP_ML = process.env.E2E_PREP_ML !== '0'
@@ -56,40 +53,6 @@ async function runDockerCompose(): Promise<void> {
   })
 }
 
-function seedModelIfNeeded(): void {
-  const modelFile = path.join(MODELS_DIR, 'model_v1.pkl')
-
-  // Generate seed model locally if it doesn't exist
-  if (!fs.existsSync(modelFile)) {
-    console.log('\n🌱 Generating seed ML model...')
-    const result = spawnSync('python3', [SEED_SCRIPT], {
-      env: { ...process.env, MODEL_PATH: MODELS_DIR },
-      stdio: 'inherit',
-    })
-    if (result.status !== 0) {
-      console.warn('⚠️  Could not generate seed model — AI decisions may return empty responses')
-      return
-    }
-    console.log('✅ Seed model generated')
-  }
-
-  // Copy model into the running ai-service container
-  console.log('\n📦 Copying seed model into ai-service container...')
-  try {
-    execSync(`docker cp "${modelFile}" ai-platform-ai-service-1:/tmp/model_v1.pkl`, { stdio: 'ignore' })
-    execSync(
-      `docker exec --user root ai-platform-ai-service-1 sh -c "mkdir -p /models && cp /tmp/model_v1.pkl /models/model_v1.pkl && chown -R appuser:appgroup /models"`,
-      { stdio: 'ignore' }
-    )
-    execSync('docker restart ai-platform-ai-service-1', { stdio: 'ignore' })
-    console.log('✅ Model seeded — waiting for ai-service to restart...')
-    // Give it a few seconds to restart
-    execSync('sleep 5')
-  } catch (err) {
-    console.warn('⚠️  Could not seed model into container:', (err as Error).message)
-  }
-}
-
 function runMlPrepIfEnabled(): void {
   if (!SHOULD_PREP_ML) {
     console.log('\n⏭️  Skipping ML prep (E2E_PREP_ML=0)')
@@ -129,9 +92,6 @@ export default async function globalSetup() {
     }
 
     await runDockerCompose()
-    if (!SHOULD_PREP_ML) {
-      seedModelIfNeeded()
-    }
     await waitForBackend('docker compose')
   }
 
