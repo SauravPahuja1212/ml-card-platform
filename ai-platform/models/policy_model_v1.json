@@ -1,0 +1,39 @@
+{
+  "type" : "linear_policy",
+  "featureNames" : [ "time_spent", "keystrokes", "backspaces", "focus_count", "errors", "progress_ratio", "step_index", "phase_code", "field_type_code", "session_age_seconds", "hesitation_score", "typing_speed", "error_ratio", "progress_rate", "focus_intensity", "focus_switch_rate", "stability_score", "phase_code_policy", "action_SHOW_TOOLTIP", "action_MARK_OPTIONAL", "action_SHOW_NUDGE", "action_SHOW_CARD_FIT", "action_NONE" ],
+  "classes" : [ ],
+  "weights" : [ -1.3554124903049198E-6, 9.362530486280933E-4, -0.0033636051260557583, 0.0012088412829614594, -0.005081429419906265, 0.05114601317408693, 0.021981178900920297, -0.01425828563631108, 0.004253153285062939, 2.8896787032049205E-4, -1.355636010318689E-6, 0.0011362999427754622, -0.0011674375418968602, 0.008614150506482541, 0.001937037987256641, 4.985090921378745E-4, 0.1444147483783714, -0.01425828563631108, 0.05810154053024436, 0.05576610404861734, 0.02762179294133216, 0.04527755727624488, 0.07513690787506298 ],
+  "weightsMatrix" : [ ],
+  "bias" : 0.2660187024499406,
+  "biases" : [ ],
+  "metadata" : {
+    "modelVersion" : "policy-v1",
+    "modelType" : "policy_reward",
+    "featureVersion" : "fb_v2",
+    "features" : [ "time_spent", "keystrokes", "backspaces", "focus_count", "errors", "progress_ratio", "step_index", "phase_code", "field_type_code", "session_age_seconds", "hesitation_score", "typing_speed", "error_ratio", "progress_rate", "focus_intensity", "focus_switch_rate", "stability_score", "phase_code_policy", "action_SHOW_TOOLTIP", "action_MARK_OPTIONAL", "action_SHOW_NUDGE", "action_SHOW_CARD_FIT", "action_NONE" ],
+    "classes" : null,
+    "actionSpace" : [ "SHOW_TOOLTIP", "MARK_OPTIONAL", "SHOW_NUDGE", "SHOW_CARD_FIT", "NONE" ],
+    "rewardWeights" : {
+      "approval_proxy" : 0.2,
+      "activation" : 0.1,
+      "completion" : 0.35
+    },
+    "uxPenalty" : {
+      "SHOW_TOOLTIP" : 0.03,
+      "MARK_OPTIONAL" : 0.02,
+      "SHOW_CARD_FIT" : 0.01,
+      "NONE" : 0.0,
+      "SHOW_NUDGE" : 0.05
+    },
+    "metrics" : {
+      "mae" : 0.037272510698473864,
+      "rmse" : 0.049150197427076374,
+      "r2" : 0.7726450044991346,
+      "segment_gap_rmse_phase" : 0.029928024960295056
+    },
+    "trainingSource" : "synthetic",
+    "trainingRows" : 7000,
+    "trainedAt" : "2026-04-08T02:30:07.269975969Z",
+    "lifecycleStage" : "candidate"
+  }
+}

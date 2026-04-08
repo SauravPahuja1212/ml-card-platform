@@ -7,7 +7,7 @@ This document gives a deployment baseline for platform engineers and DevOps team
 ## Components to deploy
 
 - Gateway API service (`ai-platform/gateway`)
-- Model service (`ai-platform/ai-service`)
+- Model service (`ai-platform/ai-service-java`)
 - Data store (MongoDB or managed equivalent)
 - SDK package publishing pipeline (`ai-sdk`)
 - optional demo app host (`demo-app`)

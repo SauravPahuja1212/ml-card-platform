@@ -17,13 +17,12 @@ Model lifecycle is the full path from data to production and back to retraining.
 5. monitoring and drift checks
 6. retraining and re-promotion
 
-## Repository scripts
+## Repository training entry points
 
-- `ai-service/train_model.py`
-- `ai-service/train_policy_model.py`
-- `training/synthetic_train.py`
-- `training/continuous_retrain.py`
-- `training/train_policy_from_decisions.py`
+- `ai-service-java/src/main/java/com/amex/aiplatform/aiservice/training/TrainModelsCli.java`
+- `ai-service-java/src/main/java/com/amex/aiplatform/aiservice/training/ModelTrainerService.java`
+- `ai-service-java/src/main/java/com/amex/aiplatform/aiservice/training/SyntheticDataGenerator.java`
+- `ai-service-java/src/main/java/com/amex/aiplatform/aiservice/controller/ModelAdminController.java` (`/admin/models/retrain`, `/admin/models/reload`)
 
 ## Promotion gates
 

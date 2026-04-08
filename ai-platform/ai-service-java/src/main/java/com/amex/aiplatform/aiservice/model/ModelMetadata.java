@@ -12,6 +12,11 @@ public class ModelMetadata {
     private List<String> actionSpace;
     private Map<String, Double> rewardWeights;
     private Map<String, Double> uxPenalty;
+    private Map<String, Double> metrics;
+    private String trainingSource;
+    private Integer trainingRows;
+    private String trainedAt;
+    private String lifecycleStage;
 
     public String getModelVersion() {
         return modelVersion;
@@ -75,5 +80,45 @@ public class ModelMetadata {
 
     public void setUxPenalty(Map<String, Double> uxPenalty) {
         this.uxPenalty = uxPenalty;
+    }
+
+    public Map<String, Double> getMetrics() {
+        return metrics;
+    }
+
+    public void setMetrics(Map<String, Double> metrics) {
+        this.metrics = metrics;
+    }
+
+    public String getTrainingSource() {
+        return trainingSource;
+    }
+
+    public void setTrainingSource(String trainingSource) {
+        this.trainingSource = trainingSource;
+    }
+
+    public Integer getTrainingRows() {
+        return trainingRows;
+    }
+
+    public void setTrainingRows(Integer trainingRows) {
+        this.trainingRows = trainingRows;
+    }
+
+    public String getTrainedAt() {
+        return trainedAt;
+    }
+
+    public void setTrainedAt(String trainedAt) {
+        this.trainedAt = trainedAt;
+    }
+
+    public String getLifecycleStage() {
+        return lifecycleStage;
+    }
+
+    public void setLifecycleStage(String lifecycleStage) {
+        this.lifecycleStage = lifecycleStage;
     }
 }

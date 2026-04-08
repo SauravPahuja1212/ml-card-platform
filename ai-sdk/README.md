@@ -36,6 +36,9 @@ React App
 - debounced decision requests
 - per-field short TTL cache
 - stale request filtering via sequence IDs
+- stable-context request dedupe in journey adapter (prevents request storms/infinite loops)
+- in-flight in-form request lock (prevents overlapping polling calls)
+- activity gating before in-form polling (min session age, touched fields, activity score, idle refresh)
 
 ### Scope safety
 
@@ -85,6 +88,14 @@ Features are driven by config only:
 - `features.card_fit.enabled`
 - `features.abandonment.enabled`
 - `features.quality_guidance.enabled`
+
+Additional adapter thresholds (optional):
+
+- `thresholds.interactionWindowMs`
+- `thresholds.minSessionAgeMs`
+- `thresholds.minFieldsTouched`
+- `thresholds.minActivityScore`
+- `thresholds.idleRefreshMs`
 
 ## Installation
 

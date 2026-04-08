@@ -10,7 +10,7 @@ Make model location, versioning, training, and retraining operations explicit fo
 
 - AI service runtime model directory: `MODEL_PATH=/models`
 - Config source: `ai-platform/configs/*.env`
-- AI service loads `.pkl` files from `MODEL_PATH` at startup.
+- AI service loads `.json` model artifacts from `MODEL_PATH` at startup.
 
 Important local behavior:
 
@@ -22,10 +22,10 @@ Important local behavior:
 
 - Local script outputs often target `ai-platform/models/`.
 - Versioned artifact examples:
-  - `model_v1.pkl`
-  - `dropoff_model_v1.pkl`
-  - `policy_model_v1.pkl`
-  - `policy_model_v2.pkl`
+  - `model_v1.json`
+  - `dropoff_model_v1.json`
+  - `policy_model_v1.json`
+  - `policy_model_v2.json`
 
 ## Cloud/on-prem recommendation
 
@@ -39,32 +39,33 @@ Do not overwrite active artifacts in-place.
 
 ## Training setup
 
-## Training scripts in this repo
+## Training entry points in this repo
 
-- `ai-platform/ai-service/train_model.py`
-- `ai-platform/ai-service/train_policy_model.py`
-- `ai-platform/training/synthetic_train.py`
-- `ai-platform/training/train_policy_from_decisions.py`
-- `ai-platform/training/continuous_retrain.py`
+- `ai-platform/ai-service-java/src/main/java/com/amex/aiplatform/aiservice/training/TrainModelsCli.java`
+- `ai-platform/ai-service-java/src/main/java/com/amex/aiplatform/aiservice/training/ModelTrainerService.java`
+- `POST /admin/models/retrain` (service endpoint for train + persist + reload)
 
 ## Example local commands
 
 ```bash
-# synthetic baseline training
-cd ai-platform
-python3 training/synthetic_train.py --rows 1200 --model-version 2 --model-dir models
+# offline baseline training via Java CLI
+cd ai-platform/ai-service-java
+mvn -DskipTests package
+java -cp target/ai-service-java-1.0.0.jar com.amex.aiplatform.aiservice.training.TrainModelsCli \
+  --model-path ../models \
+  --rows 2400 \
+  --policy-contexts 1400 \
+  --seed 42
 
-# policy reward model from decision logs
-python3 training/train_policy_from_decisions.py \
-  --mongo-uri mongodb://localhost:27017/ai-platform \
-  --journey card-application \
-  --min-rows 500 \
-  --model-dir models
+# online retrain through service API (docker compose)
+cd ../..
+docker compose -f ai-platform/docker-compose.yml exec -T gateway \
+  node -e "fetch('http://ai-service:8080/admin/models/retrain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:3000,policy_contexts:1800,seed:42})}).then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)})"
 ```
 
 ## Retraining setup (continuous)
 
-`continuous_retrain.py` supports threshold-based retraining.
+`/admin/models/retrain` supports threshold/schedule-based retraining orchestration from external jobs.
 
 Typical job behavior:
 
@@ -75,15 +76,8 @@ Typical job behavior:
 Example:
 
 ```bash
-cd ai-platform
-python3 training/continuous_retrain.py \
-  --journey card-application \
-  --threshold 200 \
-  --rows 1200 \
-  --model-dir /models \
-  --mongo-uri mongodb://mongodb:27017/ai-platform \
-  --reload-url http://ai-service:8000/admin/models/reload \
-  --reload-key <MODEL_RELOAD_KEY>
+docker compose -f ai-platform/docker-compose.yml exec -T gateway \
+  node -e "fetch('http://ai-service:8080/admin/models/retrain',{method:'POST',headers:{'Content-Type':'application/json','X-Model-Reload-Key':'<MODEL_RELOAD_KEY>'},body:JSON.stringify({rows:3000,policy_contexts:1800,seed:42})}).then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)})"
 ```
 
 ## Model reload and promotion

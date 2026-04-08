@@ -11,7 +11,7 @@ MONGO_URI ?= mongodb://mongodb:27017/ai-platform
 POLICY_CONTEXTS ?= 1800
 TRAIN_SEED ?= 42
 
-.PHONY: help backend-up backend-rebuild backend-ps seed-local train-local reload-models prep-demo
+.PHONY: help backend-up backend-rebuild backend-ps seed-local train-local reload-models prep-demo ci-unit ci-smoke
 
 help:
 	@echo "Local AI/ML demo helpers"
@@ -24,6 +24,8 @@ help:
 	@echo "  make train-local       Retrain Java action/dropoff/policy models"
 	@echo "  make reload-models     Reload ai-service model registry"
 	@echo "  make prep-demo         Run seed-local + train-local + reload-models"
+	@echo "  make ci-unit           Run gateway + sdk + demo + java unit suites"
+	@echo "  make ci-smoke          Run docker-based platform smoke checks"
 	@echo ""
 	@echo "Overridable vars:"
 	@echo "  JOURNEY=$(JOURNEY)"
@@ -50,3 +52,12 @@ reload-models: backend-up
 
 prep-demo: seed-local train-local reload-models
 	@echo "Local demo prep complete."
+
+ci-unit:
+	npm --prefix ai-platform/gateway test -- --runInBand
+	npm --prefix ai-sdk test -- --runInBand
+	npm --prefix demo-app test
+	mvn -q -f ai-platform/ai-service-java/pom.xml test
+
+ci-smoke:
+	./scripts/ci/smoke-platform.sh

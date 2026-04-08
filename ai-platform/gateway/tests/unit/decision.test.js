@@ -246,4 +246,74 @@ describe('POST /decision', () => {
     await app.close();
     await closeDb();
   });
+
+  test('session-scoped decision rate limit returns 429 after threshold', async () => {
+    process.env.DECISION_RATE_LIMIT_MAX = '2';
+    process.env.DECISION_RATE_LIMIT_WINDOW_MS = '60000';
+
+    jest.mock('../../src/services/aiClient', () => ({
+      predict: jest.fn().mockResolvedValue({
+        action: 'continue',
+        message: 'ok',
+        confidence: 0.9,
+        model_version: 'v1.0.0',
+      }),
+    }));
+    jest.mock('../../src/services/decisionService', () => ({
+      insertDecision: jest.fn().mockResolvedValue({}),
+      _resetIndexState: jest.fn(),
+    }));
+
+    const { connectDb, closeDb } = require('../../src/db/mongo');
+    const { buildServer } = require('../../src/server');
+    const app = buildServer();
+    await connectDb();
+    await app.ready();
+
+    const payload = { ...VALID_PAYLOAD, sessionId: 'session-rate-limit-1' };
+
+    const first = await app.inject({
+      method: 'POST',
+      url: '/decision',
+      headers: {
+        'x-tenant-id': 'tenant-1',
+        'x-api-key': 'test-secret-key',
+      },
+      payload,
+    });
+    expect(first.statusCode).toBe(200);
+
+    const second = await app.inject({
+      method: 'POST',
+      url: '/decision',
+      headers: {
+        'x-tenant-id': 'tenant-1',
+        'x-api-key': 'test-secret-key',
+      },
+      payload,
+    });
+    expect(second.statusCode).toBe(200);
+
+    const third = await app.inject({
+      method: 'POST',
+      url: '/decision',
+      headers: {
+        'x-tenant-id': 'tenant-1',
+        'x-api-key': 'test-secret-key',
+      },
+      payload,
+    });
+    expect(third.statusCode).toBe(429);
+    expect(third.headers['retry-after']).toBeDefined();
+    const body = JSON.parse(third.body);
+    expect(body.error).toBe('Too many decision requests for session');
+    expect(typeof body.retryAfterMs).toBe('number');
+    expect(body.retryAfterMs).toBeGreaterThan(0);
+
+    await app.close();
+    await closeDb();
+
+    delete process.env.DECISION_RATE_LIMIT_MAX;
+    delete process.env.DECISION_RATE_LIMIT_WINDOW_MS;
+  });
 });

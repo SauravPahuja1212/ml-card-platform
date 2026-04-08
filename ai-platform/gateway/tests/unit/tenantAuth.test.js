@@ -165,4 +165,24 @@ describe('tenantAuth middleware', () => {
     await app.close();
     await closeDb();
   });
+
+  test('GET /health/ready skips auth (returns readiness code)', async () => {
+    const { connectDb, closeDb } = require('../../src/db/mongo');
+    const { buildServer } = require('../../src/server');
+    const app = buildServer();
+    await connectDb();
+    await app.ready();
+
+    const res = await app.inject({
+      method: 'GET',
+      url: '/health/ready',
+    });
+
+    expect([200, 503]).toContain(res.statusCode);
+    const body = JSON.parse(res.body);
+    expect(body.type).toBe('readiness');
+
+    await app.close();
+    await closeDb();
+  });
 });

@@ -4,6 +4,7 @@ import com.amex.aiplatform.aiservice.dto.FeatureImpact;
 import com.amex.aiplatform.aiservice.dto.PredictRequest;
 import com.amex.aiplatform.aiservice.dto.PredictResponse;
 import com.amex.aiplatform.aiservice.dto.ShadowPrediction;
+import com.amex.aiplatform.aiservice.dto.BehavioralMetrics;
 import com.amex.aiplatform.aiservice.feature.FeatureBuilder;
 import com.amex.aiplatform.aiservice.feature.FeatureSpec;
 import com.amex.aiplatform.aiservice.feature.FeatureVector;
@@ -26,6 +27,7 @@ public class PredictionService {
 
     private static final double DROP_OFF_HIGH = 0.7;
     private static final double DROP_OFF_MEDIUM = 0.3;
+    private static final double ABANDONMENT_STRONG_RISK = 0.85;
 
     private static final Map<String, String> ACTION_MESSAGES = Map.of(
         "show_help", "It looks like you might need some assistance. Take your time.",
@@ -120,7 +122,10 @@ public class PredictionService {
             }
 
             if ("abandonment".equals(lower(request.getDecisionType()))) {
-                if (dropOffRisk >= 0.75) {
+                boolean warmupPhase = isWarmupPhase(request.getContext());
+                if (warmupPhase && dropOffRisk < ABANDONMENT_STRONG_RISK) {
+                    action = "continue";
+                } else if (dropOffRisk >= 0.75) {
                     action = "show_nudge";
                 } else if (dropOffRisk >= 0.5) {
                     action = "show_help";
@@ -202,6 +207,23 @@ public class PredictionService {
 
     private String lower(String value) {
         return value == null ? "" : value.toLowerCase(Locale.ROOT);
+    }
+
+    private boolean isWarmupPhase(BehavioralMetrics context) {
+        if (context == null) return true;
+        double sessionAgeMs = value(context.getSessionAgeMs());
+        double progressRatio = value(context.getProgressRatio());
+        double stepIndex = Math.max(1.0, value(context.getStepIndex()));
+        double fieldsTouched = value(context.getFieldsTouched());
+
+        boolean tooEarlyByTime = sessionAgeMs < 12000.0;
+        boolean tooEarlyByProgress = progressRatio < 0.25 && stepIndex <= 1.0;
+        boolean lowCoverage = fieldsTouched > 0.0 && fieldsTouched < 2.0;
+        return tooEarlyByTime || tooEarlyByProgress || lowCoverage;
+    }
+
+    private double value(Number n) {
+        return n == null ? 0.0 : n.doubleValue();
     }
 
     private record Impact(String name, double value) {

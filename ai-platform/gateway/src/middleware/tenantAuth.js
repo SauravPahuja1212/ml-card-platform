@@ -20,7 +20,7 @@ const config = require('../config');
 async function tenantAuthPlugin(fastify) {
   fastify.addHook('onRequest', async (req, reply) => {
     // Skip auth for health check and CORS preflight
-    if (req.method === 'GET' && req.url === '/health') {
+    if (req.method === 'GET' && req.url.startsWith('/health')) {
       return;
     }
     if (req.method === 'OPTIONS') {
@@ -52,7 +52,7 @@ async function tenantAuthPlugin(fastify) {
   // For POST routes: validate header tenantId matches body tenantId after body is parsed
   fastify.addHook('preHandler', async (req, reply) => {
     if (req.method !== 'POST') return;
-    if (req.url === '/health') return;
+    if (req.url.startsWith('/health')) return;
 
     const requestId = req.requestId;
     const headerTenantId = req.headers['x-tenant-id'];

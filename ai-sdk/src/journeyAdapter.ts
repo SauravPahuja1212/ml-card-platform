@@ -28,6 +28,10 @@ export interface JourneyAdapterConfig {
   };
   thresholds?: {
     interactionWindowMs?: number;
+    minSessionAgeMs?: number;
+    minFieldsTouched?: number;
+    minActivityScore?: number;
+    idleRefreshMs?: number;
   };
   cooldowns?: {
     hintMs?: number;
@@ -175,6 +179,17 @@ function sameDecision(a: DecisionResponse | null, b: DecisionResponse | null): b
   );
 }
 
+function stableSerialize(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableSerialize(item)).join(',')}]`;
+  }
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableSerialize(v)}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
 export function useAIJourneyAdapter(params: {
   screen?: string;
   currentStep?: number;
@@ -197,6 +212,9 @@ export function useAIJourneyAdapter(params: {
   const nextInFormHintEligibleAtRef = useRef<number>(0);
   const fieldMetricsRef = useRef<Record<string, unknown> | undefined>(fieldMetrics);
   const sessionStartedAtRef = useRef<number>(Date.now());
+  const lastInFormSignatureRef = useRef<string>('');
+  const lastInFormRequestAtRef = useRef<number>(0);
+  const inFormRequestInFlightRef = useRef<boolean>(false);
 
   const cardFitEnabled = isFeatureEnabled(config?.features?.card_fit);
   const abandonmentEnabled = isFeatureEnabled(config?.features?.abandonment);
@@ -204,11 +222,20 @@ export function useAIJourneyAdapter(params: {
   const adapterEnabled = aiSessionEnabled && config?.enabled !== false && (cardFitEnabled || abandonmentEnabled || qualityGuidanceEnabled);
 
   const interactionWindowMs = config?.thresholds?.interactionWindowMs ?? 8000;
+  const minSessionAgeMs = config?.thresholds?.minSessionAgeMs ?? 5000;
+  const minFieldsTouched = Math.max(0, config?.thresholds?.minFieldsTouched ?? 1);
+  const minActivityScore = config?.thresholds?.minActivityScore ?? 1200;
+  const idleRefreshMs = Math.max(interactionWindowMs, config?.thresholds?.idleRefreshMs ?? 30000);
   const hintCooldownMs = config?.cooldowns?.hintMs ?? 2500;
   const fallbackStage: DecisionPhase =
     (runtime?.stage) ||
     (screen === 'journey' && currentStep === 1 ? 'pre_form' : 'in_form');
   const fallbackLocation = runtime?.locationKey || (fallbackStage === 'pre_form' ? 'market-select' : 'journey');
+  const runtimeExtraContextSerialized = stableSerialize(runtime?.extraContext || {});
+  const runtimeExtraContext = useMemo(
+    () => (runtime?.extraContext ? { ...runtime.extraContext } : {}),
+    [runtimeExtraContextSerialized]
+  );
 
   const cardFitRequestConfig = useMemo(
     () => mergeRequestConfig(DEFAULT_REQUESTS.card_fit, config?.requests?.card_fit),
@@ -238,7 +265,7 @@ export function useAIJourneyAdapter(params: {
       return null;
     }
 
-    const runtimeContextKey = JSON.stringify(runtime?.extraContext || {});
+    const runtimeContextKey = runtimeExtraContextSerialized;
     const requestKey = `${sessionId}:${marketId || 'unknown'}:${cardFitRequestConfig.triggerStage}:${cardFitRequestConfig.triggerLocation || '*'}:${runtimeContextKey}`;
     if (cardFitRequestKeyRef.current === requestKey) return null;
     cardFitRequestKeyRef.current = requestKey;
@@ -252,7 +279,7 @@ export function useAIJourneyAdapter(params: {
         market: marketId || undefined,
         marketId: marketId || undefined,
         trigger: cardFitRequestConfig.triggerEvent || 'journey_entry',
-        ...(runtime?.extraContext || {}),
+        ...runtimeExtraContext,
       },
     });
 
@@ -273,7 +300,8 @@ export function useAIJourneyAdapter(params: {
     cardFitRequestConfig,
     fallbackStage,
     fallbackLocation,
-    runtime?.extraContext,
+    runtimeExtraContext,
+    runtimeExtraContextSerialized,
   ]);
 
   const dismissInFormDecision = useCallback(() => {
@@ -294,6 +322,7 @@ export function useAIJourneyAdapter(params: {
     let cancelled = false;
     const run = async () => {
       if (cancelled) return;
+      if (inFormRequestInFlightRef.current) return;
       if (Date.now() < nextInFormHintEligibleAtRef.current) return;
 
       const metrics = aggregateMetrics(fieldMetricsRef.current);
@@ -304,6 +333,17 @@ export function useAIJourneyAdapter(params: {
         : 0;
       const fieldsTouched = Object.keys(fieldMetricsRef.current || {}).length;
       const sessionAgeMs = Date.now() - sessionStartedAtRef.current;
+      if (sessionAgeMs < minSessionAgeMs) return;
+      if (fieldsTouched < minFieldsTouched) return;
+
+      const activityScore =
+        metrics.time_spent +
+        metrics.keystrokes * 120 +
+        metrics.backspaces * 600 +
+        metrics.errors * 900 +
+        metrics.focus_count * 250;
+      if (activityScore < minActivityScore) return;
+
       const decisionContext = {
         market: marketId || undefined,
         marketId: marketId || undefined,
@@ -312,45 +352,66 @@ export function useAIJourneyAdapter(params: {
         progress_ratio: progressRatio,
         fields_touched: fieldsTouched,
         session_age_ms: sessionAgeMs,
-        ...(runtime?.extraContext || {}),
+        ...runtimeExtraContext,
       };
-      let decision: DecisionResponse | null = null;
-
-      if (abandonmentEnabled && qualityGuidanceEnabled) {
-        if (shouldTrigger(abandonmentRequestConfig, { stage: fallbackStage, locationKey: fallbackLocation })) {
-          decision = await getDecision(abandonmentRequestConfig.fieldId, metrics, {
-            force: true,
-            scope: abandonmentRequestConfig.scope,
-            phase: abandonmentRequestConfig.phase,
-            decision_type: 'auto',
-            extraContext: decisionContext,
-          });
-        }
-      } else if (abandonmentEnabled) {
-        if (shouldTrigger(abandonmentRequestConfig, { stage: fallbackStage, locationKey: fallbackLocation })) {
-          decision = await getDecision(abandonmentRequestConfig.fieldId, metrics, {
-            force: true,
-            scope: abandonmentRequestConfig.scope,
-            phase: abandonmentRequestConfig.phase,
-            decision_type: abandonmentRequestConfig.decision_type,
-            extraContext: decisionContext,
-          });
-        }
-      }
-
+      const requestSignature = stableSerialize({
+        stage: fallbackStage,
+        location: fallbackLocation,
+        stepIndex,
+        metrics,
+        decisionContext,
+      });
+      const now = Date.now();
       if (
-        (!decision || decision.action === 'NO_ACTION') &&
-        !abandonmentEnabled &&
-        qualityGuidanceEnabled &&
-        shouldTrigger(qualityRequestConfig, { stage: fallbackStage, locationKey: fallbackLocation })
+        requestSignature === lastInFormSignatureRef.current &&
+        now - lastInFormRequestAtRef.current < idleRefreshMs
       ) {
-        decision = await getDecision(qualityRequestConfig.fieldId, metrics, {
-          force: true,
-          scope: qualityRequestConfig.scope,
-          phase: qualityRequestConfig.phase,
-          decision_type: qualityRequestConfig.decision_type,
-          extraContext: decisionContext,
-        });
+        return;
+      }
+      lastInFormSignatureRef.current = requestSignature;
+      lastInFormRequestAtRef.current = now;
+
+      let decision: DecisionResponse | null = null;
+      inFormRequestInFlightRef.current = true;
+      try {
+        if (abandonmentEnabled && qualityGuidanceEnabled) {
+          if (shouldTrigger(abandonmentRequestConfig, { stage: fallbackStage, locationKey: fallbackLocation })) {
+            decision = await getDecision(abandonmentRequestConfig.fieldId, metrics, {
+              force: true,
+              scope: abandonmentRequestConfig.scope,
+              phase: abandonmentRequestConfig.phase,
+              decision_type: 'auto',
+              extraContext: decisionContext,
+            });
+          }
+        } else if (abandonmentEnabled) {
+          if (shouldTrigger(abandonmentRequestConfig, { stage: fallbackStage, locationKey: fallbackLocation })) {
+            decision = await getDecision(abandonmentRequestConfig.fieldId, metrics, {
+              force: true,
+              scope: abandonmentRequestConfig.scope,
+              phase: abandonmentRequestConfig.phase,
+              decision_type: abandonmentRequestConfig.decision_type,
+              extraContext: decisionContext,
+            });
+          }
+        }
+
+        if (
+          (!decision || decision.action === 'NO_ACTION') &&
+          !abandonmentEnabled &&
+          qualityGuidanceEnabled &&
+          shouldTrigger(qualityRequestConfig, { stage: fallbackStage, locationKey: fallbackLocation })
+        ) {
+          decision = await getDecision(qualityRequestConfig.fieldId, metrics, {
+            force: true,
+            scope: qualityRequestConfig.scope,
+            phase: qualityRequestConfig.phase,
+            decision_type: qualityRequestConfig.decision_type,
+            extraContext: decisionContext,
+          });
+        }
+      } finally {
+        inFormRequestInFlightRef.current = false;
       }
 
       if (!decision) return;
@@ -379,13 +440,18 @@ export function useAIJourneyAdapter(params: {
     abandonmentEnabled,
     qualityGuidanceEnabled,
     interactionWindowMs,
+    minSessionAgeMs,
+    minFieldsTouched,
+    minActivityScore,
+    idleRefreshMs,
     hintCooldownMs,
     marketId,
     currentStep,
     getDecision,
     abandonmentRequestConfig,
     qualityRequestConfig,
-    runtime?.extraContext,
+    runtimeExtraContext,
+    runtimeExtraContextSerialized,
   ]);
 
   const value = useMemo(() => ({

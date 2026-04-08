@@ -41,7 +41,7 @@ Derived:
 
 - canonical spec: `feature-builder/feature_spec.json`
 - Node implementation: `feature-builder/index.js`
-- Python implementation: `feature-builder/python/feature_builder.py`
+- Java implementation: `ai-service-java/src/main/java/com/amex/aiplatform/aiservice/feature/FeatureBuilder.java`
 - current feature version: `fb_v1`
 
 ## Validation checklist

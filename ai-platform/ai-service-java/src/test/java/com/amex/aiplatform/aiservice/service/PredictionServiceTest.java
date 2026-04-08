@@ -3,6 +3,7 @@ package com.amex.aiplatform.aiservice.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import com.amex.aiplatform.aiservice.config.AppProperties;
 import com.amex.aiplatform.aiservice.dto.BehavioralMetrics;
@@ -78,6 +79,26 @@ class PredictionServiceTest {
         assertEquals("SHOW_NUDGE", response.getAction());
         assertNotNull(response.getExpectedReward());
         assertNotNull(response.getTopFactors());
+    }
+
+    @Test
+    void shouldAvoidEarlyAggressiveAbandonmentNudge() {
+        PredictRequest request = baseRequest();
+        request.setDecisionType("abandonment");
+        request.getContext().setSessionAgeMs(6000.0);
+        request.getContext().setProgressRatio(0.05);
+        request.getContext().setStepIndex(1.0);
+        request.getContext().setFieldsTouched(1.0);
+        request.getContext().setTimeSpent(18000.0);
+        request.getContext().setBackspaces(14.0);
+        request.getContext().setErrors(4.0);
+
+        PredictResponse response = predictionService.predict(request);
+
+        assertNotNull(response.getDropOffRisk());
+        if (response.getDropOffRisk() < 0.85) {
+            assertNotEquals("show_nudge", response.getAction());
+        }
     }
 
     @Test

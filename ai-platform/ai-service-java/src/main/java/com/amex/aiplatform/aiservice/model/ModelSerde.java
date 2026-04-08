@@ -52,6 +52,17 @@ public class ModelSerde {
         return objectMapper.readValue(path.toFile(), ModelFileArtifact.class);
     }
 
+    public ModelRegistryManifest readRegistryManifest(Path path) throws IOException {
+        return objectMapper.readValue(path.toFile(), ModelRegistryManifest.class);
+    }
+
+    public void writeRegistryManifest(ModelRegistryManifest manifest, Path path) throws IOException {
+        if (path.getParent() != null) {
+            Files.createDirectories(path.getParent());
+        }
+        objectMapper.writerWithDefaultPrettyPrinter().writeValue(path.toFile(), manifest);
+    }
+
     private void writeArtifact(ModelFileArtifact artifact, Path path) throws IOException {
         if (path.getParent() != null) {
             Files.createDirectories(path.getParent());

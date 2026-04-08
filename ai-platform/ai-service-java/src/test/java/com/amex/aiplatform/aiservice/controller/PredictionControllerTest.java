@@ -2,6 +2,7 @@ package com.amex.aiplatform.aiservice.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -59,6 +60,16 @@ class PredictionControllerTest {
     }
 
     @Test
+    void shouldReturnReadiness() throws Exception {
+        mockMvc.perform(get("/health/ready"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ok"))
+            .andExpect(jsonPath("$.service").value("ai-service"))
+            .andExpect(jsonPath("$.ready").value(true))
+            .andExpect(jsonPath("$.model_available").value(true));
+    }
+
+    @Test
     void shouldPredictSuccessfully() throws Exception {
         mockMvc.perform(post("/predict")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -88,6 +99,83 @@ class PredictionControllerTest {
                 .header("X-Model-Reload-Key", "reload-secret"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("ok"));
+    }
+
+    @Test
+    void shouldSupportModelLifecycleEndpoints() throws Exception {
+        mockMvc.perform(get("/admin/models/registry"))
+            .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/admin/models/retrain")
+                .header("X-Model-Reload-Key", "reload-secret")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "rows": 900,
+                      "policy_contexts": 650,
+                      "seed": 77,
+                      "promote": false
+                    }
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ok"))
+            .andExpect(jsonPath("$.retrained").value(true))
+            .andExpect(jsonPath("$.requested_promote").value(false))
+            .andExpect(jsonPath("$.action_challenger").isNotEmpty());
+
+        mockMvc.perform(post("/admin/models/validate")
+                .header("X-Model-Reload-Key", "reload-secret")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "family": "action"
+                    }
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ok"))
+            .andExpect(jsonPath("$.family").value("action"))
+            .andExpect(jsonPath("$.passed").isBoolean());
+
+        mockMvc.perform(post("/admin/models/promote")
+                .header("X-Model-Reload-Key", "reload-secret")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "family": "action"
+                    }
+                    """))
+            .andExpect(status().isUnprocessableEntity());
+
+        mockMvc.perform(post("/admin/models/promote")
+                .header("X-Model-Reload-Key", "reload-secret")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "family": "policy"
+                    }
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ok"))
+            .andExpect(jsonPath("$.family").value("policy"));
+
+        mockMvc.perform(post("/admin/models/rollback")
+                .header("X-Model-Reload-Key", "reload-secret")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "family": "policy"
+                    }
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ok"))
+            .andExpect(jsonPath("$.family").value("policy"));
+
+        mockMvc.perform(get("/admin/models/registry")
+                .header("X-Model-Reload-Key", "reload-secret"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.status").value("ok"))
+            .andExpect(jsonPath("$.model_available").value(true));
     }
 
     private String validPredictPayload() {

@@ -5,7 +5,7 @@
 const config = require('../config');
 const logger = require('../middleware/logger');
 
-const TIMEOUT_MS = 5000;
+const TIMEOUT_MS = Math.max(500, Number(config.aiServiceTimeoutMs || 3000));
 
 /**
  * POSTs a prediction request to the AI_Service /predict endpoint.

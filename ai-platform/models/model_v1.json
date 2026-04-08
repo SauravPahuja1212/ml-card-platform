@@ -1,0 +1,30 @@
+{
+  "type" : "ovr_action",
+  "featureNames" : [ "time_spent", "keystrokes", "backspaces", "focus_count", "errors", "progress_ratio", "step_index", "phase_code", "field_type_code", "session_age_seconds", "hesitation_score", "typing_speed", "error_ratio", "progress_rate", "focus_intensity", "focus_switch_rate", "stability_score" ],
+  "classes" : [ "intervene", "show_help", "continue" ],
+  "weights" : [ ],
+  "weightsMatrix" : [ [ -0.3165121242369252, -0.815237853097252, 0.31677469544776493, -0.1828857382258872, 0.14700787877765945, -0.004352270910038067, -0.16814826452838288, -0.05784365091567545, -0.22580268257742012, -0.1797632710210748, 0.3170372676484324, -3.969872275969238E-4, 0.16028077945991887, -0.0027646481727011665, -0.10792887168300444, -1.6180015734084115E-4, -0.06349527580635499 ], [ -0.1839635170976654, -0.302948796609615, 0.18413645075230642, -0.0984536280103142, -0.051936246362664126, -0.015612000038679484, -0.11465586497324537, 0.0067884667393242944, -0.059685984419562466, -0.12821952479272422, 0.18430938358866036, -2.4583231424011985E-4, 0.10539694991450725, -0.0021492814121977033, -0.09566634458774007, 2.9647024610873018E-5, -0.10933821117904334 ], [ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 ] ],
+  "bias" : 0.0,
+  "biases" : [ -0.1496602827669096, -0.07291115037626819, 0.0 ],
+  "metadata" : {
+    "modelVersion" : "action-v1",
+    "modelType" : "action",
+    "featureVersion" : "fb_v2",
+    "features" : [ "time_spent", "keystrokes", "backspaces", "focus_count", "errors", "progress_ratio", "step_index", "phase_code", "field_type_code", "session_age_seconds", "hesitation_score", "typing_speed", "error_ratio", "progress_rate", "focus_intensity", "focus_switch_rate", "stability_score" ],
+    "classes" : [ "intervene", "show_help", "continue" ],
+    "actionSpace" : null,
+    "rewardWeights" : null,
+    "uxPenalty" : null,
+    "metrics" : {
+      "accuracy" : 0.8354166666666667,
+      "log_loss" : 0.41051174372114196,
+      "macro_f1" : 0.790714450659598,
+      "ece" : 0.027059525645499436,
+      "segment_gap_accuracy_phase" : 0.018817475532236894
+    },
+    "trainingSource" : "synthetic",
+    "trainingRows" : 2400,
+    "trainedAt" : "2026-04-08T02:30:06.315232969Z",
+    "lifecycleStage" : "candidate"
+  }
+}

@@ -25,7 +25,7 @@ Gateway request
 
 ## Versioning strategy
 
-- artifacts stored with versioned names, e.g. `model_v1.pkl`, `policy_model_v1.pkl`
+- artifacts stored with versioned names, e.g. `model_v1.json`, `policy_model_v1.json`
 - loader resolves latest available by type
 - response carries model version for observability
 

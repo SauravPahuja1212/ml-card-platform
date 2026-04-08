@@ -24,7 +24,7 @@ The app never decides AI behavior directly. It asks the sidecar and renders only
 
 - `gateway` (Fastify): API ingress, request validation, pipeline orchestration
 - `feature-builder`: deterministic transformation of raw context to model vector
-- `ai-service` (FastAPI): model inference, explainability, model routing
+- `ai-service-java` (Spring Boot): model inference, explainability, model routing
 - `rule engine`: config-driven guardrails and fallback constraints
 - `experiment service`: deterministic variant assignment
 - `mongodb`: event + decision + outcome storage
@@ -53,7 +53,7 @@ React App
 ## Extension points
 
 - add new action types at policy layer plus adapter-safe handling
-- add new model families in `ai-service` model loader
+- add new model families in `ai-service-java` model loader
 - add new experiments via config JSON
 - add capability-specific policies without touching UI component logic
 

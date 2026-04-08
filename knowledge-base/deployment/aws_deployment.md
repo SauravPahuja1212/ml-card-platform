@@ -24,7 +24,7 @@
 ```bash
 aws ecr get-login-password --region <region> | docker login --username AWS --password-stdin <acct>.dkr.ecr.<region>.amazonaws.com
 docker build -t gateway ./ai-platform/gateway
-docker build -t ai-service ./ai-platform/ai-service
+docker build -t ai-service ./ai-platform/ai-service-java
 docker tag gateway:latest <acct>.dkr.ecr.<region>.amazonaws.com/gateway:<tag>
 docker tag ai-service:latest <acct>.dkr.ecr.<region>.amazonaws.com/ai-service:<tag>
 docker push <acct>.dkr.ecr.<region>.amazonaws.com/gateway:<tag>

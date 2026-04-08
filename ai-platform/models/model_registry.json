@@ -1,0 +1,36 @@
+{
+  "action" : {
+    "champion" : "model_v1.json",
+    "challenger" : null,
+    "previousChampion" : null,
+    "lastGatePassed" : true,
+    "lastGateReason" : "Initial champion bootstrap promotion allowed",
+    "lastGateAt" : "2026-04-08T02:30:08.088220720Z",
+    "gateChecks" : {
+      "bootstrap" : "PASS initial_champion"
+    }
+  },
+  "dropoff" : {
+    "champion" : "dropoff_model_v1.json",
+    "challenger" : null,
+    "previousChampion" : null,
+    "lastGatePassed" : true,
+    "lastGateReason" : "Initial champion bootstrap promotion allowed",
+    "lastGateAt" : "2026-04-08T02:30:08.088249678Z",
+    "gateChecks" : {
+      "bootstrap" : "PASS initial_champion"
+    }
+  },
+  "policy" : {
+    "champion" : "policy_model_v1.json",
+    "challenger" : null,
+    "previousChampion" : null,
+    "lastGatePassed" : true,
+    "lastGateReason" : "Initial champion bootstrap promotion allowed",
+    "lastGateAt" : "2026-04-08T02:30:08.088254595Z",
+    "gateChecks" : {
+      "bootstrap" : "PASS initial_champion"
+    }
+  },
+  "updatedAt" : "2026-04-08T02:32:07.059375344Z"
+}

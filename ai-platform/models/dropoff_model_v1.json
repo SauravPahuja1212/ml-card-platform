@@ -1,0 +1,31 @@
+{
+  "type" : "binary_logistic",
+  "featureNames" : [ "time_spent", "keystrokes", "backspaces", "focus_count", "errors", "progress_ratio", "step_index", "phase_code", "field_type_code", "session_age_seconds", "hesitation_score", "typing_speed", "error_ratio", "progress_rate", "focus_intensity", "focus_switch_rate", "stability_score" ],
+  "classes" : [ ],
+  "weights" : [ -0.03534424900690097, -0.06183536449267327, 0.03539470946809874, 0.004841902402814969, 0.08741963817358221, -0.017970674506445516, -0.15295903075358666, -0.008831763898808707, 0.07357893708217539, -0.08098981580920998, 0.035445169940979515, -6.155560680066394E-4, 0.19430363575282125, -0.0026403575445769286, -0.0497939945774729, -4.133139086590684E-4, -0.07458281985275683 ],
+  "weightsMatrix" : [ ],
+  "bias" : -0.1185354246451709,
+  "biases" : [ ],
+  "metadata" : {
+    "modelVersion" : "dropoff-v1",
+    "modelType" : "binary_drop_off",
+    "featureVersion" : "fb_v2",
+    "features" : [ "time_spent", "keystrokes", "backspaces", "focus_count", "errors", "progress_ratio", "step_index", "phase_code", "field_type_code", "session_age_seconds", "hesitation_score", "typing_speed", "error_ratio", "progress_rate", "focus_intensity", "focus_switch_rate", "stability_score" ],
+    "classes" : [ "completed", "drop_off" ],
+    "actionSpace" : null,
+    "rewardWeights" : null,
+    "uxPenalty" : null,
+    "metrics" : {
+      "accuracy" : 0.7208333333333333,
+      "log_loss" : 0.5813589954074789,
+      "brier" : 0.19722627582112162,
+      "auc" : 0.7322630083732043,
+      "ece" : 0.04613818652067083,
+      "segment_gap_brier_phase" : 0.017095550351726052
+    },
+    "trainingSource" : "synthetic",
+    "trainingRows" : 2400,
+    "trainedAt" : "2026-04-08T02:30:07.059987969Z",
+    "lifecycleStage" : "candidate"
+  }
+}

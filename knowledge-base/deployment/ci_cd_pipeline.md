@@ -9,7 +9,7 @@
 ## Recommended stages
 
 1. source checks (lint, static checks)
-2. unit tests (gateway, ai-service, ai-sdk, demo-app)
+2. unit tests (gateway, ai-service-java, ai-sdk, demo-app)
 3. integration checks (docker compose + health)
 4. optional e2e checks
 5. model validation train job (offline metrics and artifact generation)

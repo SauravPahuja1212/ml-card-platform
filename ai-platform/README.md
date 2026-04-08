@@ -16,7 +16,7 @@ SDK / Client
 
 Gateway
   -> MongoDB (events, decisions, outcomes)
-  -> AI Service Java (Spring Boot model serving)
+  -> AI Service Java (Spring Boot model serving with Smile ML)
 ```
 
 ## Repository modules
@@ -137,6 +137,13 @@ Environment files:
 - `configs/qa.env`
 - `configs/production.env`
 
+Gateway runtime protection knobs:
+
+- `AI_SERVICE_TIMEOUT_MS`
+- `READINESS_REQUIRE_AI`
+- `DECISION_RATE_LIMIT_MAX`
+- `DECISION_RATE_LIMIT_WINDOW_MS`
+
 ## Local run
 
 ```bash
@@ -149,6 +156,8 @@ curl http://localhost:3000/health
 
 - `POST /events`
 - `POST /decision`
+- `GET /health/live`
+- `GET /health/ready`
 - `GET /analytics/summary`
 - `GET /health`
 
@@ -163,22 +172,26 @@ Model training and reload operations:
 
 - `POST /admin/models/retrain` (train + persist + reload)
 - `POST /admin/models/reload` (reload from `MODEL_PATH`)
+- `GET /admin/models/registry` (current champion/challenger state)
+- `POST /admin/models/validate` (evaluate challenger against promotion gates)
+- `POST /admin/models/promote` (promote challenger to champion per model family)
+- `POST /admin/models/rollback` (rollback champion to previous per model family)
 - Offline CLI: `com.amex.aiplatform.aiservice.training.TrainModelsCli`
 
 Expected lifecycle:
 
 1. train candidate from real `decisions` outcomes (`outcome_metrics.reward`)
-2. evaluate (`rows`, `mae`, `r2`, segment gap)
-3. run promotion quality gates
-4. promote to `policy_model_v{N}.json` only on pass
-5. reload model in AI service (optional endpoint)
-6. rollback via prior model version or kill switch
+2. persist new artifacts (`model_vN`, `dropoff_model_vN`, `policy_model_vN`)
+3. register as `challenger` or `champion` based on retrain request (`promote=true|false`)
+4. run promotion quality gates (quality + regression + segment-gap)
+5. promote challenger with `/admin/models/promote`
+6. rollback with `/admin/models/rollback` or capability kill switch
 
 Example retraining command:
 
 ```bash
 cd ai-platform
-docker compose exec -T gateway node -e "fetch('http://ai-service:8080/admin/models/retrain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:3000,policy_contexts:1800,seed:42})}).then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)})"
+docker compose exec -T gateway node -e "fetch('http://ai-service:8080/admin/models/retrain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:3000,policy_contexts:1800,seed:42,promote:false})}).then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)})"
 ```
 
 From monorepo root, the same flow is available as:
@@ -188,6 +201,33 @@ make seed-local
 make train-local
 make reload-models
 ```
+
+### Real-data training mode
+
+Enable real training corpus ingestion from Mongo decisions data:
+
+- `AI_ENABLE_REAL_TRAINING=true`
+- `AI_TRAINING_MONGO_URI=<mongo-uri>`
+- `AI_TRAINING_MONGO_DATABASE=ai-platform`
+- `AI_MIN_REAL_ROWS=600`
+- `AI_MIN_REAL_POLICY_ROWS=400`
+- `AI_TRAINING_LOOKBACK_DAYS=30`
+
+If real rows are insufficient, training falls back to synthetic generation automatically.
+
+### Promotion gate controls
+
+Set these to tune promotion strictness:
+
+- `AI_PROMOTION_MAX_REGRESSION`
+- `AI_MIN_ACTION_ACCURACY`
+- `AI_MIN_ACTION_MACRO_F1`
+- `AI_MAX_ACTION_LOG_LOSS`
+- `AI_MIN_DROPOFF_AUC`
+- `AI_MAX_DROPOFF_BRIER`
+- `AI_MIN_POLICY_R2`
+- `AI_MAX_POLICY_RMSE`
+- `AI_MAX_SEGMENT_GAP`
 
 ## Observability and operations
 

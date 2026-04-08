@@ -2,8 +2,8 @@ package com.amex.aiplatform.aiservice.training;
 
 import com.amex.aiplatform.aiservice.model.BinaryLogisticModel;
 import com.amex.aiplatform.aiservice.model.ModelMetadata;
-import com.amex.aiplatform.aiservice.util.MathUtils;
 import java.util.List;
+import smile.classification.LogisticRegression;
 
 public class BinaryLogisticTrainer {
 
@@ -25,29 +25,31 @@ public class BinaryLogisticTrainer {
             return new BinaryLogisticModel(featureNames, w, b, metadata);
         }
 
-        for (int iter = 0; iter < iterations; iter++) {
-            double[] gradW = new double[dims];
-            double gradB = 0.0;
+        int positives = 0;
+        for (int label : y) {
+            if (label == 1) positives += 1;
+        }
+        if (positives == 0 || positives == samples) {
+            // Degenerate labels: emit a constant-probability model instead of failing fit.
+            double p = Math.min(0.999, Math.max(0.001, positives / (double) samples));
+            b = Math.log(p / (1.0 - p));
+            return new BinaryLogisticModel(featureNames, w, b, metadata);
+        }
 
-            for (int i = 0; i < samples; i++) {
-                double[] xi = x[i];
-                double yi = y[i];
-                double z = MathUtils.dot(w, xi) + b;
-                double p = MathUtils.sigmoid(z);
-                double error = p - yi;
+        LogisticRegression.Binomial model = LogisticRegression.binomial(
+            x,
+            y,
+            Math.max(1e-8, l2),
+            Math.max(1e-4, learningRate),
+            Math.max(200, iterations)
+        );
 
-                for (int j = 0; j < dims; j++) {
-                    gradW[j] += error * xi[j];
-                }
-                gradB += error;
-            }
-
-            for (int j = 0; j < dims; j++) {
-                gradW[j] = (gradW[j] / samples) + l2 * w[j];
-                w[j] -= learningRate * gradW[j];
-            }
-            gradB /= samples;
-            b -= learningRate * gradB;
+        double[] coefficients = model.coefficients();
+        if (coefficients.length >= dims + 1) {
+            System.arraycopy(coefficients, 0, w, 0, dims);
+            b = coefficients[dims];
+        } else if (coefficients.length == dims) {
+            System.arraycopy(coefficients, 0, w, 0, dims);
         }
 
         return new BinaryLogisticModel(featureNames, w, b, metadata);

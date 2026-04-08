@@ -53,7 +53,7 @@ User Interaction in React App
 1. `demo-app` triggers a decision request through `useAIField` or `useAIJourneyAdapter`.
 2. `gateway/src/pipeline/pipelineOrchestrator.js` routes to ML policy and fallback logic.
 3. `gateway/src/services/mlDecisionPolicy.js` ranks candidate actions using expected reward.
-4. `ai-service` serves model predictions and feature-factor metadata.
+4. `ai-service-java` serves model predictions and feature-factor metadata.
 5. SDK filters stale/cross-field responses before rendering.
 
 ## What success looks like

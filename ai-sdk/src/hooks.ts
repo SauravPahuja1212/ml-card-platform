@@ -165,6 +165,12 @@ export function AIProvider({
   const activeFieldRef = useRef<string | null>(null);
   const cacheRef = useRef<Map<string, FieldCacheEntry>>(new Map());
   const requestSeqRef = useRef<Map<string, number>>(new Map());
+  const sessionIdRef = useRef<string>(sessionId || createSessionId());
+
+  // Keep generated session ID stable across rerenders unless an explicit sessionId is provided.
+  if (sessionId && sessionIdRef.current !== sessionId) {
+    sessionIdRef.current = sessionId;
+  }
 
   const nextClientConfig = {
     baseUrl: config.baseUrl,
@@ -195,7 +201,7 @@ export function AIProvider({
 
   const value: AISessionContextValue = {
     client: config.enabled !== false ? clientRef.current : null,
-    sessionId: sessionId || createSessionId(),
+    sessionId: sessionIdRef.current,
     tenantId: config.tenantId,
     journey: config.journey,
     enabled: config.enabled !== false,

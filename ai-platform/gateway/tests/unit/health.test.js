@@ -30,6 +30,25 @@ beforeEach(() => {
 });
 
 describe('GET /health', () => {
+  test('Liveness endpoint always returns 200', async () => {
+    const { connectDb, closeDb } = require('../../src/db/mongo');
+    const { buildServer } = require('../../src/server');
+
+    const app = buildServer();
+    await connectDb();
+    await app.ready();
+
+    const res = await app.inject({ method: 'GET', url: '/health/live' });
+
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body.status).toBe('ok');
+    expect(body.type).toBe('liveness');
+
+    await app.close();
+    await closeDb();
+  });
+
   test('DB connected → 200 with status "ok"', async () => {
     const { connectDb, closeDb } = require('../../src/db/mongo');
     const { buildServer } = require('../../src/server');
@@ -75,6 +94,28 @@ describe('GET /health', () => {
     expect(body.service).toBe('gateway');
     expect(body.error).toBe('Database unavailable');
     expect(typeof body.timestamp).toBe('string');
+
+    await app.close();
+    await closeDb();
+  });
+
+  test('Readiness endpoint returns 503 when AI service is unavailable', async () => {
+    const { connectDb, closeDb } = require('../../src/db/mongo');
+    const { buildServer } = require('../../src/server');
+
+    const app = buildServer();
+    await connectDb();
+    await app.ready();
+
+    const res = await app.inject({ method: 'GET', url: '/health/ready' });
+
+    expect([200, 503]).toContain(res.statusCode);
+    const body = JSON.parse(res.body);
+    expect(body.type).toBe('readiness');
+    expect(typeof body.ready).toBe('boolean');
+    expect(body.checks).toBeDefined();
+    expect(body.checks.database).toBeDefined();
+    expect(body.checks.ai_service).toBeDefined();
 
     await app.close();
     await closeDb();

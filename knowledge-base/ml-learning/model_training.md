@@ -14,15 +14,15 @@ Describe reproducible training practice used by this project.
 6. save versioned artifact.
 7. document data window + config.
 
-## Scripts in repo
+## Training entry points in repo
 
-- `ai-platform/ai-service/train_model.py`
-- `ai-platform/ai-service/train_policy_model.py`
-- `ai-platform/training/train_policy_from_decisions.py`
+- `ai-platform/ai-service-java/src/main/java/com/amex/aiplatform/aiservice/training/TrainModelsCli.java`
+- `ai-platform/ai-service-java/src/main/java/com/amex/aiplatform/aiservice/training/ModelTrainerService.java`
+- `ai-platform/ai-service-java/src/main/java/com/amex/aiplatform/aiservice/controller/ModelAdminController.java`
 
 ## Practical output expectations
 
-- model artifact (`*.pkl`)
+- model artifact (`*.json`)
 - basic metrics log
 - version identifier
 - reproducible command and input source reference

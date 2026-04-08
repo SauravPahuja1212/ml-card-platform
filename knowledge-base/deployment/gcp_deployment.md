@@ -23,7 +23,7 @@
 
 ```bash
 gcloud builds submit --tag <region>-docker.pkg.dev/<project>/ai/gateway:<tag> ./ai-platform/gateway
-gcloud builds submit --tag <region>-docker.pkg.dev/<project>/ai/ai-service:<tag> ./ai-platform/ai-service
+gcloud builds submit --tag <region>-docker.pkg.dev/<project>/ai/ai-service:<tag> ./ai-platform/ai-service-java
 ```
 
 ## Production checks

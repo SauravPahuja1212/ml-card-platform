@@ -7,6 +7,7 @@ const validateDecision = require('../validators/decisionSchema')
 const aiClient = require('../services/aiClient')
 const decisionService = require('../services/decisionService')
 const configLoader = require('../services/configLoader')
+const decisionRateLimiter = require('../services/decisionRateLimiter')
 const { runPipeline } = require('../pipeline/pipelineOrchestrator')
 const { validateScope } = require('../rules/scopeValidator')
 
@@ -45,6 +46,26 @@ async function decisionRoutes(fastify) {
 
     const { tenantId, journey, context, sessionId, market, scope, phase, decision_type } = body
     const enrichedContext = sanitizeContext(context || {})
+
+    const rateLimit = decisionRateLimiter.checkAndConsume({ tenantId, sessionId })
+    if (!rateLimit.allowed) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((rateLimit.retryAfterMs || 0) / 1000))
+      req.log.warn({
+        requestId,
+        tenantId,
+        sessionId,
+        limit: rateLimit.limit,
+        retryAfterMs: rateLimit.retryAfterMs || 0,
+      }, 'POST /decision session rate limited')
+      return reply
+        .header('Retry-After', String(retryAfterSeconds))
+        .code(429)
+        .send({
+          error: 'Too many decision requests for session',
+          requestId,
+          retryAfterMs: rateLimit.retryAfterMs || 0,
+        })
+    }
 
     if (sessionId) {
       try {

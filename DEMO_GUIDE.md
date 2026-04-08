@@ -76,7 +76,35 @@ cd /Users/sauravpahuja/Documents/ML-Card-Proj
 make train-local ROWS=3200 POLICY_CONTEXTS=2000 TRAIN_SEED=52
 ```
 
-4. Reload model registry in running AI service:
+4. Retrain as challenger first (recommended for enterprise demo):
+
+```bash
+cd /Users/sauravpahuja/Documents/ML-Card-Proj/ai-platform
+docker compose exec -T gateway node -e "fetch('http://ai-service:8080/admin/models/retrain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:3200,policy_contexts:2000,seed:52,promote:false})}).then(r=>r.text()).then(console.log)"
+```
+
+5. Verify registry state (champion + challenger):
+
+```bash
+cd /Users/sauravpahuja/Documents/ML-Card-Proj/ai-platform
+docker compose exec -T gateway node -e "fetch('http://ai-service:8080/admin/models/registry').then(r=>r.text()).then(console.log)"
+```
+
+6. Promote challenger after validation:
+
+```bash
+cd /Users/sauravpahuja/Documents/ML-Card-Proj/ai-platform
+docker compose exec -T gateway node -e "fetch('http://ai-service:8080/admin/models/promote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({family:'action'})}).then(r=>r.text()).then(console.log)"
+```
+
+7. If gate blocks action promotion, validate and promote another passing family first (dropoff/policy):
+
+```bash
+cd /Users/sauravpahuja/Documents/ML-Card-Proj/ai-platform
+docker compose exec -T gateway node -e "fetch('http://ai-service:8080/admin/models/validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({family:'policy'})}).then(r=>r.text()).then(console.log)"
+```
+
+8. Reload model registry in running AI service (if needed):
 
 ```bash
 cd /Users/sauravpahuja/Documents/ML-Card-Proj/ai-platform
@@ -183,11 +211,12 @@ Use these in order after selecting `UK` market and entering journey:
 - "Safety guardrails enforce scope, cooldown, and one-hint behavior."
 - "We can rollback instantly with feature flags or AI toggle."
 - "Model/rule/experiment metadata is transparent in decision panel."
+- "We can safely run challenger training and controlled promotion before going live."
 
 ## FAQ
 
 ### Is the baseline OFF demo still valid?
-Yes, but choose `IN` or `UK` by default, because `US` is currently configured ON.
+Yes. Choose `IN` for fully OFF baseline comparison, or `UK`/`US` for AI-enabled market behavior.
 
 ### Do existing journeys need per-field rewiring?
 No. One adapter mount at journey shell is sufficient.
@@ -197,6 +226,12 @@ No. Unknown actions are safely ignored.
 
 ### Can we disable features without deployment?
 Yes, via market config switches (and AI toggle for local demo control).
+
+### Can we rollback a promoted model instantly?
+Yes. Use `/admin/models/rollback` for the model family (`action`, `dropoff`, `policy`) and reload.
+
+### Why can promotion fail even after retrain?
+Promotion is now gate-protected. If candidate metrics regress beyond configured tolerance, it stays as challenger and does not replace champion.
 
 ### How to quickly verify regressions before demo?
 Run:
@@ -230,6 +265,14 @@ cd e2e && npx playwright test tests/ai-adaptation.spec.ts --project=chromium
 
 ### Too many or too-early hints
 
-- Increase `cooldowns.hintMs` and/or interaction thresholds.
+- Increase `cooldowns.hintMs`.
+- Increase adapter thresholds:
+  - `thresholds.minSessionAgeMs`
+  - `thresholds.minFieldsTouched`
+  - `thresholds.minActivityScore`
+  - `thresholds.idleRefreshMs`
 - Validate attention budget settings in gateway capability config.
 - Confirm medium-confidence actions are being gated to `NO_ACTION` (decision panel `confidenceBand` + `suppressedBy`).
+- If request volume spikes, tune gateway session rate-limit controls:
+  - `DECISION_RATE_LIMIT_MAX`
+  - `DECISION_RATE_LIMIT_WINDOW_MS`

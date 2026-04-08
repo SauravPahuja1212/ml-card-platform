@@ -11,7 +11,7 @@ You deploy gateway, model service, and storage as independent services. SDK is a
 ## Deployment units
 
 - Gateway service (`ai-platform/gateway`)
-- AI service (`ai-platform/ai-service`)
+- AI service (`ai-platform/ai-service-java`)
 - Database (`mongodb` or managed equivalent)
 - SDK package (`ai-sdk`) distribution
 - Demo app (optional)

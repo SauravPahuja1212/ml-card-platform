@@ -1,6 +1,12 @@
 server:
   port: ${AI_SERVICE_PORT:${PORT:8080}}
 
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration
+
 management:
   endpoints:
     web:
@@ -13,3 +19,23 @@ app:
   bootstrap-models: ${AI_MODEL_BOOTSTRAP:true}
   bootstrap-rows: ${AI_BOOTSTRAP_ROWS:2400}
   bootstrap-policy-contexts: ${AI_BOOTSTRAP_POLICY_CONTEXTS:1400}
+  enable-real-training: ${AI_ENABLE_REAL_TRAINING:true}
+  training-mongo-uri: ${AI_TRAINING_MONGODB_URI:${MONGODB_URI:}}
+  training-mongo-database: ${AI_TRAINING_MONGODB_DB:ai-platform}
+  min-real-rows: ${AI_MIN_REAL_TRAIN_ROWS:600}
+  min-real-policy-rows: ${AI_MIN_REAL_POLICY_ROWS:400}
+  training-lookback-days: ${AI_TRAINING_LOOKBACK_DAYS:30}
+  model-registry-file: ${AI_MODEL_REGISTRY_FILE:model_registry.json}
+  promotion-max-regression: ${AI_PROMOTION_MAX_REGRESSION:0.06}
+  min-action-accuracy: ${AI_MIN_ACTION_ACCURACY:0.58}
+  min-action-macro-f1: ${AI_MIN_ACTION_MACRO_F1:0.52}
+  max-action-log-loss: ${AI_MAX_ACTION_LOG_LOSS:1.2}
+  min-dropoff-auc: ${AI_MIN_DROPOFF_AUC:0.60}
+  max-dropoff-brier: ${AI_MAX_DROPOFF_BRIER:0.28}
+  min-policy-r2: ${AI_MIN_POLICY_R2:0.0}
+  max-policy-rmse: ${AI_MAX_POLICY_RMSE:0.36}
+  max-segment-gap: ${AI_MAX_SEGMENT_GAP:0.25}
+
+logging:
+  level:
+    smile.math.BFGS: WARN
